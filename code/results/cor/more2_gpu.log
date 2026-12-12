@@ -1,0 +1,31 @@
+00:43 START budget n8000
+n=8000 c=2.0 done (115s)
+n=8000 c=3.35 done (109s)
+n=8000 c=4.0 done (138s)
+n=8000 c=4.4 done (115s)
+n=8000 c=4.5 done (137s)
+n=8000 c=4.6 done (106s)
+n=8000 c=4.64 done (130s)
+n=8000 c=4.69 done (121s)
+n=8000 c=4.8 done (107s)
+n=8000 c=5.0 done (135s)
+n=8000 c=6.0 done (100s)
+n=8000 c=10.0 done (135s)
+01:07 START budget n16000
+n=16000 c=2.0 done (225s)
+n=16000 c=3.35 done (276s)
+n=16000 c=4.0 done (285s)
+n=16000 c=4.4 done (284s)
+n=16000 c=4.5 done (305s)
+n=16000 c=4.6 done (312s)
+n=16000 c=4.64 done (319s)
+n=16000 c=4.69 done (309s)
+n=16000 c=4.8 done (311s)
+n=16000 c=5.0 done (320s)
+n=16000 c=6.0 done (329s)
+n=16000 c=10.0 done (405s)
+02:09 START flat-high system n250
+flat n=250 system done
+02:11 START flat-high system n1000
+flat n=1000 system done
+02:12 GPU_DONE

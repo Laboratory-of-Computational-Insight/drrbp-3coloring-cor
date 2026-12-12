@@ -1,0 +1,22 @@
+03:35 START calib tabucol
+ 03:35:41 up 3 days, 10:06,  6 users,  load average: 5.11, 8.54, 9.12
+workers=1 rep=0 median it/s=1964372
+workers=1 rep=1 median it/s=1654812
+workers=4 rep=0 median it/s=1741051
+workers=4 rep=1 median it/s=1597883
+workers=8 rep=0 median it/s=1254224
+workers=8 rep=1 median it/s=1168615
+workers=12 rep=0 median it/s=798244
+workers=12 rep=1 median it/s=726958
+workers=16 rep=0 median it/s=706067
+workers=16 rep=1 median it/s=676752
+03:39 START calib heuristic
+utilization.gpu [%], memory.used [MiB]
+0 %, 80 MiB
+pid, process_name, used_gpu_memory [MiB]
+n=1000 c=4.64 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (3s)
+n=4000 c=4.64 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (6s)
+n=16000 c=4.64 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (47s)
+utilization.gpu [%], memory.used [MiB]
+0 %, 80 MiB
+03:40 CALIB_DONE

@@ -1,0 +1,77 @@
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Local search and hybrid methods for coloring}
+TabuCol \citep{hertzdewerra1987} fixes the number of colors $k$ and
+minimizes the number of conflicting edges by recoloring one conflicting
+vertex at a time, forbidding recent moves for a number of iterations; with
+the dynamic tenure of \citet{galinierhao1999} it remains the local-search
+core of most state-of-the-art coloring methods \citep{galinierhertz2006}.
+PARTIALCOL \citep{blochligerzufferey2008} searches over partial legal
+colorings instead; our tabu-based comparisons cover the complete,
+potentially improper colorings searched by TabuCol and its memetic
+hybrids, rather than PARTIALCOL's search space. The hybrid evolutionary algorithm (HEA) of
+\citet{galinierhao1999} combines TabuCol with the greedy partition crossover,
+and memetic algorithms built on it \citep{lu2010memetic,moalic2018} hold
+many of the best known results on the DIMACS benchmarks
+\citep{johnsontrick1996}.  These methods are designed for dense benchmark
+graphs with tens to hundreds of colors; we evaluate TabuCol and HEA on
+large sparse 3-colorable graphs, a regime in which, as far as we know, they
+have not been compared with message passing.  The antivoter dynamics
+\citep{petfordwelsh1989} is an earlier randomized local search for
+3-coloring, and complete SAT solvers \citep{kissat2020} give an exact
+alternative.
+
+\paragraph{Message passing for constraint satisfaction}
+BP for coloring \citep{mulet2002} and survey propagation \citep{braunstein2003}
+were developed in the statistical physics of random constraint problems,
+where they compute marginals and locate phase transitions
+\citep{zdeborova2007,krzakalazdeborova2008}.  To obtain an assignment, BP is
+combined with decimation, which fixes the most biased variables and reruns
+BP \citep{riccitersenghi2009}, or with reinforcement, which adds a growing
+bias toward the current marginals so that the messages polarize
+\citep{braunstein2007}.  Neural relaxations and learned message passing
+have also been applied to coloring
+\citep{schuetz2022,angelini2023,tonshoff2023}.  We use classical reinforced
+BP with no learned components. Our focus is the paired interaction of
+damping, reinforcement and bounded repair under synchronous execution:
+how raw feasibility changes with size, why the ranking of damping settings
+can reverse after repair, and where this specification is competitive
+with the tested search heuristics on the same graphs.
+
+\paragraph{Planted and random 3-colorable graphs}
+In the planted model of \citet{kucera1977} a hidden balanced 3-partition is
+fixed and each cross-class pair is an edge independently; the graph is
+3-colorable by construction, so failures are failures of search.
+Polynomial-time algorithms with proofs are known below the 3-core threshold
+$c\simeq3.35$, where peeling colors the graph \citep{riordan2008}, and for
+sufficiently large constant degree, by the spectral method of
+\citet{alonkahale1994}; whether one algorithm works at every fixed degree is
+open.  For non-planted random graphs, the cavity method predicts clustering
+near $c\simeq4$, frozen variables near $c\simeq4.66$ and the colorability
+threshold near $c\simeq4.69$ \citep{zdeborova2007,krzakalazdeborova2008};
+local search is known to slow down sharply as frozen clusters appear, which
+is why the window $4.3\le c\le4.9$ is the hard region we focus on.  Flat
+graphs \citep{culbersonluo1996}, whose vertex degrees are nearly equal, and
+random regular graphs, which are 3-colorable with high probability for
+degree 4 and 5 \citep{shiwormald2007,diaz2009}, remove the low-degree
+vertices that make some planted graphs easier; we use both as further
+benchmarks.
+
+\paragraph{\rev{Message passing for Steiner tree and vehicle routing}}
+\begin{revblock}
+For Steiner tree problems, \citet{bayati2008steiner} derived max-sum
+equations that express global connectivity through local constraints, and
+\citet{biazzo2012} added reinforcement to obtain MSGSTEINER for the
+prize-collecting variant, competitive with approximation and
+branch-and-cut methods on large instances. Exact methods solve the
+prize-collecting Steiner tree problem by branch-and-cut
+\citep{ljubic2006pcst} and, within a general Steiner framework, with
+SCIP-Jack \citep{gamrath2017scipjack}. For multi-depot vehicle routing,
+hybrid genetic search gives the best known solutions on the standard
+benchmarks \citep{vidal2012hgs}, and \citet{jeongjangchoi2025} recently
+proposed AMP-R, a decentralized message-passing solver. Exact solvers
+certify optimal trees and plans; we instead ask how DRR-BP's stages change
+a given message-passing solver, so we compare only with MSGSTEINER, AMP-R
+and their variants.
+\end{revblock}

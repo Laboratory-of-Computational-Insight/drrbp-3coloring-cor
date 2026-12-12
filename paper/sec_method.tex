@@ -1,0 +1,139 @@
+\section{DRR-BP}
+\label{sec:method}
+
+DRR-BP has five parts (Table~\ref{tab:components}): the BP update,
+reinforcement, damping, a greedy repair of the decoded coloring, and
+restarts.  It takes only the graph as input.  Complete pseudocode is in
+\ref{app:code}.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}p{.2\textwidth}p{.72\textwidth}@{}}
+\toprule
+Component & Role \\
+\midrule
+BP update & Each directed edge carries a distribution over the three colors, computed from the messages into its tail, excluding the reverse edge. \\
+Reinforcement & Multiplies each message by a power of the current vertex belief that grows with the iteration count, so that the beliefs polarize. \\
+Damping & Averages the new message with the old one, to moderate oscillations in synchronous updates. \\
+Repair & After decoding, recolors vertices one at a time when that reduces their conflicts, for at most $P$ sweeps. \\
+Restarts & Up to $K$ independent runs from fresh random messages, cycling through preset reinforcement rates. \\
+\bottomrule
+\end{tabular}
+\caption{Parts of DRR-BP.  Section~\ref{sec:ladder} switches them off one at a time.}
+\label{tab:components}
+\end{table}
+
+\paragraph{BP update}
+Let $\partial i$ be the neighbors of vertex $i$ and $s\in\{1,2,3\}$ a color.
+The message $\psi_{i\to j}^{t}(s)$ estimates the probability that $i$ has
+color $s$ in the graph without the edge to $j$; the belief $b_i^t(s)$ uses
+all neighbors:
+\begin{equation}
+ b_i^t(s)\propto\prod_{m\in\partial i}\bigl(1-\psi_{m\to i}^t(s)\bigr),
+ \qquad
+ \widetilde\psi_{i\to j}^{t+1}(s)\propto\prod_{m\in\partial i\setminus\{j\}}
+ \bigl(1-\psi_{m\to i}^t(s)\bigr),
+ \label{eq:bp}
+\end{equation}
+each normalized over the three colors \citep{mulet2002}.  The factor
+$1-\psi^t_{m\to i}(s)$ is the probability that neighbor $m$ does not take
+color $s$.
+
+\paragraph{Reinforcement}
+Reinforced BP \citep{braunstein2007} multiplies the proposal by a power of
+the current belief:
+\begin{equation}
+ \widetilde\psi_{i\to j}^{t+1}(s)\propto[b_i^t(s)]^{\rho(t+1)}
+ \prod_{m\in\partial i\setminus\{j\}}\bigl(1-\psi_{m\to i}^t(s)\bigr).
+ \label{eq:rbp}
+\end{equation}
+The rate $\rho\ge0$ is fixed within a run and the exponent $\rho(t+1)$ grows
+with the update count (the first update has weight $\rho$), so the bias toward the currently preferred color
+grows steadily; $\rho=0$ gives plain BP. We compute in log space,
+suppressing the iteration index on $a,h,\ell$:
+\[
+\begin{aligned}
+a_{m\to i}(s)&=\log\max\{1-\psi^t_{m\to i}(s),10^{-12}\},\\
+h_i(s)&=\sum_{m\in\partial i}a_{m\to i}(s),\\
+\ell_i(s)&=h_i(s)-\log\sum_{s'}e^{h_i(s')}.
+\end{aligned}
+\]
+The proposal is the softmax
+over $s$ of $h_i(s)-a_{j\to i}(s)+\rho(t+1)\,\ell_i(s)$, so each iteration costs
+$O(|E|)$.
+
+\paragraph{Damping}
+All messages are updated synchronously, which on loopy graphs tends to
+oscillate.  Damping with weight $\gamma$ stores
+\begin{equation}
+ \psi^{t+1}=\gamma\,\psi^t+(1-\gamma)\,\widetilde\psi^{t+1}
+ \label{eq:damp}
+\end{equation}
+(renormalized against roundoff).  DRR-BP uses $\gamma=1/2$;
+Section~\ref{sec:ladder} studies $\gamma\in\{0,0.25,0.5,0.75,0.9\}$.  Unlike
+reinforcement, damping favors no color; it only limits how far a message
+moves in one step.
+
+\paragraph{Initialization, stopping and decoding}
+Every message entry starts at $\tfrac13(0.9+0.2U)+0.02Z$ with
+$U\sim\mathrm{Unif}[0,1]$ and $Z\sim\mathcal N(0,1)$ independent, clipped at
+$10^{-6}$ from below and normalized. All $K$ attempts run in one batch,
+on the GPU and in the CPU timing checks. The batch stops when every
+attempt's largest message change is below $10^{-7}$ in the same iteration,
+or after $T$ iterations; individual attempts continue updating until then.
+Decoding uses the beliefs computed at the start of the last executed
+iteration, before its message update, matching the implementation.
+Each vertex takes the color of largest belief (smallest label on ties).
+
+\paragraph{Repair}
+The decoded coloring usually has a few conflicts.  A repair sweep visits the
+vertices in index order and moves vertex $v$ to its least represented color
+among its neighbors (smallest label on ties) if that strictly reduces the
+number of conflicting edges at $v$.  Repair stops after $P$ sweeps or after a
+sweep that changes nothing.  Each move reduces the number of conflicts, and
+a sweep costs $O(|E|)$. \rev{This is the min-conflicts heuristic of
+\citet{minton1992}, with a cap of $P$ sweeps.}
+
+\paragraph{Restarts and budget}
+DRR-BP evaluates $K$ reinforced BP attempts from fresh random messages
+together, then repairs their decodes in attempt order and returns the
+first proper coloring. The recording experiments repair all decodes to
+support the paired comparisons.
+Attempt $k$ uses the rate $\rho_{((k-1)\bmod 4)+1}$ from the ordered list
+\begin{equation}
+ \begin{gathered}
+ (\rho_1,\rho_2,\rho_3,\rho_4)=(10^{-4},\,3\cdot10^{-4},\,10^{-2},\,3\cdot10^{-5}),\\
+ T=1000,\qquad P=5,\qquad K=10.
+ \end{gathered}
+ \label{eq:budget}
+\end{equation}
+These values were chosen on development graphs only
+(Section~\ref{sec:protocol}).  The worst-case work is
+$O(K(T+P)|E|)$, linear in $N$ for fixed average degree.  The $K$ attempts
+have independent initializations and exchange no messages; they share
+the batch stopping rule specified above (\ref{app:code}).
+
+\begin{revblock}
+\paragraph{A problem-independent recipe}
+None of the four stages is specific to coloring. Given a constraint
+problem with variables $x_i$, a message-passing solver for it, and a
+violation measure $V(x)\ge0$ that is zero exactly on feasible assignments,
+DRR-BP runs, for each of $K$ restarts that cycle through the preset rates:
+(i) $T$ damped, reinforced message updates;
+(ii) decoding, which sets every variable to its most likely value;
+(iii) at most $P$ min-conflicts sweeps, each visiting the variables in a
+fixed order and moving a variable to the value that minimizes $V$ when that
+strictly lowers $V$;
+(iv) a check of $V=0$, which ends the run with a feasible solution.
+A problem supplies only its message update, its violation measure and a
+tie-break among equally good values. For coloring, $V$ counts monochromatic
+edges and ties go to the smallest color label, which recovers the repair
+above. Section~\ref{sec:transfer} applies DRR-BP to two further problems.
+Multi-depot vehicle routing at tight capacity follows the recipe exactly:
+$V$ is the total vehicle overload, with the same $P=5$ and $K=10$.
+Prize-collecting Steiner tree is an optimization problem whose every output
+is a feasible tree, so min-conflicts has nothing to repair; there DRR-BP
+keeps damping, reinforcement and $K=4$ restarts, and replaces min-conflicts
+with at most five passes of tree completion.
+\end{revblock}

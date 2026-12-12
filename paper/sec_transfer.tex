@@ -1,0 +1,125 @@
+\begin{revblock}
+\section{Transfer to Steiner tree and vehicle routing}
+\label{sec:transfer}
+
+We add DRR-BP's stages to two published message-passing solvers for other
+NP-hard problems. The question is what these stages add to an existing
+message-passing solver, so we compare only with that solver and its
+variants; exact solvers and specialized heuristics are a different
+comparison (Section~\ref{sec:discussion}, Limitations).
+Vehicle routing at tight capacity follows the recipe of
+Section~\ref{sec:method} exactly; in prize-collecting Steiner tree, where
+every output is feasible, tree completion replaces min-conflicts repair. \ref{app:steiner} and \ref{app:routing}
+give the full protocols and results.
+
+\subsection{Prize-collecting Steiner tree}
+\label{sec:steiner}
+
+Prize-collecting Steiner tree (PCST) selects a tree $T$ in a graph with
+edge costs $w_e$ and vertex prizes $\pi_v$ that minimizes
+$\sum_{e\in E(T)}w_e+\sum_{v\notin V(T)}\pi_v$. MSGSTEINER
+\citep{biazzo2012,msgsteiner13} solves it with reinforced max-sum, the
+zero-temperature form of BP, at one reinforcement rate. DRR-BP adds damping
+of weight 0.5, four restarts at rates $\rho\in(10^{-5},10^{-4},10^{-3},
+3\cdot10^{-3})$, and tree completion as its repair: at most five passes of
+a minimum spanning tree on the selected vertices followed by optimal
+subtree pruning. We use all 336 instances of the eight original benchmark
+families \citep{ljubicpcstbenchmarks,dimacs2014pcst}.
+
+Mean costs change little: against MSGSTEINER at its published slow setting
+($\rho=10^{-5}$), DRR-BP lowers the cost by \rev{$0.09\%$} on average
+(Table~\ref{tab:steiner-quality}). The difference lies in an all-or-nothing
+event, whether a run reaches the best known tree, the lowest cost that any
+of our runs found. On the weighted hypercubes (H) and incidence-weighted
+graphs (i640), MSGSTEINER reaches it in under half of its runs, and its
+misses are near misses (median \rev{$0.30\%$} above). Because we identified these
+two families after the runs, we tested them again under a protocol fixed
+in advance, with fresh seeds and a held-out archive of hypercubes (H2) that
+we had not run before (Table~\ref{tab:steiner-confirm}). DRR-BP reaches the
+best known tree in 49\% of the 256 runs, against 35\% for MSGSTEINER with
+the same completion (66 against 29 discordant runs, $p=0.0002$), at a median
+1.18 times its time. MSGSTEINER followed by completed restarts at its fast
+setting ($\rho=10^{-3}$) for the same time reaches 43\%, and DRR-BP's
+remaining advantage is not significant (59 against 44, $p=0.17$). Restarts
+and completion therefore carry most of the gain. On the six other families,
+where MSGSTEINER usually reaches the best known tree, DRR-BP gains nothing.
+Separately, damping alone speeds up the slow run by a median $3.21\times$
+at identical objectives on 34 sparse random graphs with high prizes,
+although MSGSTEINER's fast setting is faster still.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\revfloat
+\resizebox{\textwidth}{!}{\input{tab_steiner_confirm.tex}}
+\caption{Steiner runs on fresh seeds, under a protocol fixed in advance;
+H2 had not been run before. MSGSTEINER runs at its published slow setting,
+with the same tree completion as DRR-BP; \emph{same time} adds completed
+MSGSTEINER restarts at its fast setting up to DRR-BP's time. $p$: two-sided
+exact sign test on the runs where only one of the two reaches the tree.}
+\label{tab:steiner-confirm}
+\end{table}
+
+\subsection{Tight-capacity vehicle routing}
+\label{sec:routing}
+
+In multi-depot vehicle routing, each customer is assigned to a vehicle, and
+a plan is feasible when every customer is served and no vehicle exceeds its
+capacity. When the total capacity barely exceeds the total demand, finding
+any feasible plan is hard, and success is all-or-nothing, as in coloring.
+AMP-R \citep{jeongjangchoi2025} passes messages between depots and
+customers, averages each message over a buffer of recent iterations, and
+then decodes a plan. For a feasibility problem, DRR-BP needs a message
+update, a violation measure that is zero exactly on feasible solutions and
+a tie-break; repair is then the min-conflicts rule of \citet{minton1992}.
+Table~\ref{tab:routing-map} maps the stages: AMP-R's messages, damping in
+place of its buffer, reinforcement of each customer's depot preference,
+total vehicle overload as the violation, and coloring's repair and restart
+caps.
+
+\begin{table}[htbp]
+\centering
+\small
+\revfloat
+\begin{tabular}{@{}p{.19\textwidth}p{.36\textwidth}p{.37\textwidth}@{}}
+\toprule
+Stage & Coloring & Routing \\
+\midrule
+Messages & BP on the coloring graph & AMP-R depot--customer messages \\
+Damping & $\gamma=0.5$ & weight $0.5$, replacing the buffer \\
+Reinforcement & belief power $\rho t$, four rates & preference power $\rho t$, three rates \\
+Decode & most likely color & most likely depot; BP's vehicle, else most room \\
+Violation $V$ & monochromatic edges & total vehicle overload \\
+Repair & min-conflicts, ties by label, $P=5$ & min-conflicts, ties by travel time, $P=5$ \\
+Restarts & $K=10$, $T=1000$ & $K=10$, $T=25$ \\
+Success & proper coloring & every customer served, no vehicle over capacity \\
+\bottomrule
+\end{tabular}
+\caption{The same four stages in coloring and routing.}
+\label{tab:routing-map}
+\end{table}
+
+We generated 720 test instances with the authors' generator: 40 or 80
+customers, four depots with two vehicles each, and loads (total demand over
+total capacity) from 0.90 to 0.99. An exact model certifies that each has a
+feasible plan. DRR-BP solves 487 of them, against 136 for AMP-R as
+published, and no instance is solved by AMP-R alone
+(Figure~\ref{fig:routing-success}). With 80 customers at load 0.97, DRR-BP
+solves 59 of 60 instances within the time of one published attempt; AMP-R
+solves 4. Most of the gain comes from replacing AMP-R's decoding, and at
+equal time DRR-BP's 25 damped iterations per attempt also beat AMP-R's 100
+buffered ones (102 against 7 instances solved by only one of them). At load
+0.99 every pipeline solves at most 2 of 60 instances per size.
+
+\begin{figure}[htbp]
+\centering
+\revfloat
+\includegraphics[width=\textwidth]{fig_routing_success.pdf}
+\caption{Share of routing test instances solved within each pipeline's
+attempts (60 per point). Every instance has a feasible plan.}
+\label{fig:routing-success}
+\end{figure}
+\end{revblock}
+
+\FloatBarrier

@@ -1,0 +1,166 @@
+\begin{revblock}
+\section{Transfer to tight-capacity vehicle routing}
+\label{app:routing}
+This appendix gives the protocol and full results of the routing transfer
+summarized in Section~\ref{sec:routing}. It applies the four stages of
+DRR-BP (Section~\ref{sec:method}, \emph{A problem-independent recipe}) to a
+second problem in which success is
+all-or-nothing: multi-depot vehicle routing when the vehicles' total capacity
+barely exceeds the total demand. The message-passing solver is AMP-R
+\citep{jeongjangchoi2025}; we change its message updates, its decoding and
+its completion, and compare only with AMP-R and with AMP-R variants that
+differ in one stage.
+
+\paragraph{Problem}
+We use the two capacitated, limited-fleet problem types of
+\citet{jeongjangchoi2025}: MDVRP-c-LV (type~4) and its heterogeneous-fleet
+version HMDVRP-c-LV (type~5). Each of $n$ customers has an integer demand;
+each of four depots has two vehicles with a capacity and a speed. A plan
+assigns every customer to one vehicle and orders each vehicle's route from
+its depot and back. It is \emph{feasible} when every customer is served and
+no vehicle carries more than its capacity; its cost is the total travel
+time. Route order does not affect feasibility, so feasibility is a
+multiple-knapsack condition on the assignment.
+
+\paragraph{AMP-R}
+AMP-R exchanges messages between depot agents and customer boards: each
+depot builds cheapest-insertion routes for the customers it is offered and
+reports marginal costs, and each customer's board returns its preference
+among the depots. AMP-R averages each message over a buffer of recent
+iterations, which acts as damping. After 100 iterations its refinement
+step decodes the messages into a plan: a customer claimed by several
+depots stays with the lowest-indexed one, unclaimed customers are added
+only while ample capacity remains, the rest are placed on the vehicle with
+the most room even if that overloads it, and each depot is re-routed with
+LKH-3 \citep{helsgaun2017lkh3} under the smallest of its vehicle capacities.
+At loose capacity these choices are harmless; at tight capacity they leave
+customers unserved or vehicles overloaded. We run the authors' released
+code unchanged for the published baseline.
+
+\paragraph{DRR-BP for routing}
+Table~\ref{tab:routing-map} lists the four stages for both problems.
+Damping with weight $0.5$ replaces the buffer on both message directions.
+Reinforcement follows the coloring form: the normalized preference
+$b_c(d)$ of customer $c$ for depot $d$, computed from the boards' messages,
+weights depot $d$'s odds by $b_c(d)^{\rho t}$ at update $t$. The rates cycle
+through $\rho\in(0.03,0.1,0.3)$, and each run has $T=25$ updates. Decoding
+sends each customer to its most likely depot (smallest index on ties), on the
+vehicle that the depot's own routes assign it, or otherwise on that depot's
+vehicle with the most remaining room. Repair is the min-conflicts rule of the
+coloring pipeline with $V$ the total overload: each sweep visits the
+customers in index order and moves a customer to the vehicle that minimizes
+$V$, if that strictly lowers $V$, breaking ties by the change in travel time;
+at most $P=5$ sweeps. There are $K=10$ restarts. Repair and restarts use the
+same caps as in coloring.
+
+Routing also has an objective. After a feasible plan is found, its cost is
+lowered by the local search of the transfer code (relocate, swap and 2-opt
+moves, five sweeps) and, separately, by re-routing each depot once with
+LKH-3 using that depot's own vehicles, accepted only if every route fits
+its vehicle; the cheaper result is kept. These steps never change
+feasibility and are given to every compared pipeline.
+
+\paragraph{Instances and protocol}
+We generate instances with the authors' generator, four depots with two
+vehicles each, $n\in\{40,80\}$ customers (80 is the largest size in
+their study), and scale all vehicle capacities by one factor so that the
+\emph{load}, total demand over total capacity, is 0.90, 0.93, 0.95, 0.97,
+0.98 or 0.99. Each cell has 30 instances (seeds 100--129), 720 in all.
+An exact multiple-knapsack model solved with CP-SAT \citep{cpsat}
+certifies that every instance has a feasible plan, so every failure is a
+failure of search. Greedy first-fit decreasing packing of the demands
+into the vehicles fails on 323 of the 360 instances with load $\ge0.97$,
+so at these loads the packing alone already defeats a standard greedy rule. The rates, step count,
+decoding and repair were fixed on development instances with seeds 20--79
+before the test instances were solved.
+
+The compared pipelines share one random seed per attempt index:
+\emph{AMP-R as published}, with three attempts, because one attempt at
+$n=80$ takes 80\,s on average, more than twice the median 32\,s of all ten
+DRR-BP attempts together; \emph{native~100}, AMP-R's 100 buffered
+iterations followed by our decoding and repair; and, with 25 iterations
+followed by our decoding and repair, \emph{native~25} (AMP-R's buffer),
+\emph{damping only}, \emph{reinforcement only} and DRR-BP. All but the
+published pipeline make ten attempts. An instance counts as solved if any
+attempt yields a feasible plan. Each instance runs as one single-thread
+process, all pipelines in turn, with ten processes at a time on an
+8-core, 16-thread Intel Core i9-11900F workstation. Reported times include
+message updates, decoding and repair.
+
+\paragraph{Results}
+Table~\ref{tab:routing} and Figure~\ref{fig:routing-success} give, for each
+size and load, the instances on which each pipeline finds a feasible plan.
+AMP-R as published solves 20 of 60 instances with 40 customers already at
+load 0.90, and 56 of 60 with 80 customers; with 80 customers it solves 27
+at load 0.93, 5 at 0.95, 4 at 0.97 and none above. DRR-BP solves every
+instance at loads 0.90 and 0.93, and with 80 customers it solves 60 of 60
+at load 0.95, 59 at 0.97 and 40 at 0.98. Over the 720 instances, DRR-BP
+alone solves 351 and the published code alone none (sign test
+$p<10^{-100}$). Within the time of a single published attempt, DRR-BP
+solves 59 of 60 instances with 80 customers at load 0.97 and 40 of 60 at
+0.98; the published code solves none. Where both find a feasible plan,
+DRR-BP's plan is the cheaper on 266 of 430 instances and the dearer on 150,
+with a median cost difference of $-1.1\%$ ($p<10^{-7}$).
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\revfloat
+\resizebox{\textwidth}{!}{\input{tab_routing.tex}}
+\caption{\rev{Routing test set: 60 instances per cell (types 4 and 5,
+30 each), all certified feasible. \emph{Per att.}: percentage of attempts
+that yield a feasible plan; \emph{raw per att.}: percentage of DRR-BP
+attempts whose decoded plan is feasible before repair; \emph{solved}:
+instances on which some attempt yields a feasible plan (three attempts for
+the published code, ten for every other pipeline). The ablation columns
+give solved instances out of 60.}}
+\label{tab:routing}
+\end{table}
+
+The one-stage variants locate the gain. Given AMP-R's own 100 buffered
+iterations, our decoding and repair already solve most of the instances
+that the published code misses, so at tight capacity its failures arise
+in decoding, not in the messages. With ten attempts each, native~100 and
+DRR-BP are close: DRR-BP alone solves 38 instances and native~100 alone 24
+($p=0.10$), and native~100 is better with 40 customers at load 0.95 (55
+against 48 of 60). Native~100 takes 14.0\,s per attempt with 80 customers,
+against 3.6\,s for DRR-BP. At equal wall-clock time the difference is
+large (Figure~\ref{fig:routing-time}): after 20\,s, at load 0.97 DRR-BP has
+solved 56 of 60 instances and native~100 15, and at load 0.98, 31 against
+5. Given, on each instance, the time that DRR-BP's ten attempts took,
+DRR-BP alone solves 102 instances and native~100 alone 7; this
+paired count is an additional reading of the same runs.
+
+With 25 iterations, dropping damping costs the most. Against native~25,
+DRR-BP alone solves 76 instances and native~25 alone 12; it is 63 against
+12
+for reinforcement only (both $p<10^{-8}$). Damping alone comes closest:
+38 against 22 ($p=0.05$), and with 80 customers at load 0.97 it solves all
+60 instances, one more than DRR-BP. As in coloring, reinforcement acts
+mainly before repair. Before repair, 30\% (40 customers) and 36\% (80
+customers) of DRR-BP's decoded plans are feasible, against 8\% and 10\%
+with damping only and 1\% with neither. After repair the per-attempt rates
+of the two pipelines are equal, about 40\% and 60\%. DRR-BP's advantage
+lies in how many distinct instances its ten attempts cover at the hardest
+loads: 40 against 31 of 60 with 80 customers at load 0.98.
+
+\begin{figure}[htbp]
+\centering
+\revfloat
+\includegraphics[width=\textwidth]{fig_routing_time.pdf}
+\caption{\rev{Restart amplification at the three hardest loads with 80
+customers: share of the 60 instances solved by each wall-clock time,
+counting all of a pipeline's attempts up to its first feasible plan.
+Each curve ends at the longest total time of that pipeline's attempts.}}
+\label{fig:routing-time}
+\end{figure}
+
+The limits are as clear. At load 0.99 every pipeline solves at most 2 of
+60 instances per size, although each instance has a feasible plan. With
+40 customers the heterogeneous type~5 is hard for all pipelines: at load
+0.97, DRR-BP solves 3 of its 30 instances and the best variant 5. These
+remaining failures are failures of search. The min-conflicts repair moves
+one customer at a time, so it cannot exchange customers between two nearly
+full vehicles, which a feasible plan at these loads may require.
+\end{revblock}

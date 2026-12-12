@@ -1,0 +1,108 @@
+22:08 START hea planted n1000
+n=1000 c=2.0 done (2s)
+n=1000 c=3.35 done (0s)
+n=1000 c=4.0 done (1s)
+n=1000 c=4.4 done (61s)
+n=1000 c=4.5 done (64s)
+n=1000 c=4.6 done (120s)
+n=1000 c=4.64 done (122s)
+n=1000 c=4.69 done (122s)
+n=1000 c=4.8 done (122s)
+n=1000 c=5.0 done (62s)
+n=1000 c=6.0 done (1s)
+n=1000 c=10.0 done (1s)
+22:19 START hea planted n2000
+n=2000 c=2.0 done (3s)
+n=2000 c=3.35 done (2s)
+n=2000 c=4.0 done (3s)
+n=2000 c=4.4 done (93s)
+n=2000 c=4.5 done (166s)
+n=2000 c=4.6 done (182s)
+n=2000 c=4.64 done (182s)
+n=2000 c=4.69 done (182s)
+n=2000 c=4.8 done (182s)
+n=2000 c=5.0 done (129s)
+n=2000 c=6.0 done (5s)
+n=2000 c=10.0 done (3s)
+22:38 START hea planted n4000
+n=4000 c=2.0 done (10s)
+n=4000 c=3.35 done (9s)
+n=4000 c=4.0 done (17s)
+n=4000 c=4.4 done (189s)
+n=4000 c=4.5 done (189s)
+n=4000 c=4.6 done (189s)
+n=4000 c=4.64 done (189s)
+n=4000 c=4.69 done (189s)
+n=4000 c=4.8 done (189s)
+n=4000 c=5.0 done (189s)
+n=4000 c=6.0 done (27s)
+n=4000 c=10.0 done (10s)
+23:01 START other flat tabucol n1000
+flat n=1000 tabucol done
+23:04 START other flat hea n1000
+flat n=1000 hea done
+23:07 START other flat tabucol n2000
+flat n=2000 tabucol done
+23:11 START other flat hea n2000
+flat n=2000 hea done
+23:17 START other flat tabucol n4000
+flat n=4000 tabucol done
+23:25 START other flat hea n4000
+flat n=4000 hea done
+23:31 START other gnp tabucol n1000
+gnp n=1000 tabucol done
+23:34 START other gnp hea n1000
+gnp n=1000 hea done
+23:37 START other gnp tabucol n2000
+gnp n=2000 tabucol done
+23:41 START other gnp hea n2000
+gnp n=2000 hea done
+23:45 START other gnp tabucol n4000
+gnp n=4000 tabucol done
+23:51 START other gnp hea n4000
+gnp n=4000 hea done
+23:57 START other reg tabucol n1000
+reg n=1000 tabucol done
+23:57 START other reg hea n1000
+reg n=1000 hea done
+23:57 START other reg tabucol n2000
+reg n=2000 tabucol done
+23:57 START other reg hea n2000
+reg n=2000 hea done
+23:58 START other reg tabucol n4000
+reg n=4000 tabucol done
+00:01 START other reg hea n4000
+reg n=4000 hea done
+00:05 START planted tabucol n8000
+n=8000 c=4.4 done (212s)
+n=8000 c=4.5 done (211s)
+n=8000 c=4.6 done (212s)
+n=8000 c=4.64 done (211s)
+n=8000 c=4.69 done (209s)
+n=8000 c=4.8 done (210s)
+n=8000 c=5.0 done (210s)
+00:29 START planted hea n8000
+n=8000 c=4.4 done (210s)
+n=8000 c=4.5 done (209s)
+n=8000 c=4.6 done (209s)
+n=8000 c=4.64 done (209s)
+n=8000 c=4.69 done (212s)
+n=8000 c=4.8 done (213s)
+n=8000 c=5.0 done (213s)
+00:54 START planted tabucol n16000
+n=16000 c=4.4 done (313s)
+n=16000 c=4.5 done (317s)
+n=16000 c=4.6 done (305s)
+n=16000 c=4.64 done (311s)
+n=16000 c=4.69 done (311s)
+n=16000 c=4.8 done (311s)
+n=16000 c=5.0 done (312s)
+01:30 START planted hea n16000
+n=16000 c=4.4 done (315s)
+n=16000 c=4.5 done (316s)
+n=16000 c=4.6 done (317s)
+n=16000 c=4.64 done (319s)
+n=16000 c=4.69 done (318s)
+n=16000 c=4.8 done (317s)
+n=16000 c=5.0 done (317s)
+02:07 CPU_DONE

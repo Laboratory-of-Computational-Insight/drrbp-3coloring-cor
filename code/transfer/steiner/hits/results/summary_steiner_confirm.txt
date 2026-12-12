@@ -1,0 +1,54 @@
+fresh instance-seeds: 256; calls with status != ok: 0
+exploratory targets lowered by more than the hit tolerance: 13
+  H__hc10p.stp                                         59782 -> 59736        (fresh NS)
+  H__hc11u.stp                                          1117 -> 1116         (fresh U1e-05)
+  H__hc12u.stp                                          2219 -> 2215         (fresh U1e-05)
+  i640__i640-025.stp                                    1552 -> 1550         (fresh U1e-05)
+  i640__i640-035.stp                                    2515 -> 2510         (fresh NS)
+  i640__i640-043.stp                                    1405 -> 1401         (fresh NS)
+  i640__i640-123.stp                                    4522 -> 4519         (fresh U0.0001)
+  i640__i640-205.stp                                   15337 -> 15312        (fresh N28)
+  i640__i640-222.stp                                    9004 -> 8998         (fresh U1e-05)
+  i640__i640-231.stp                                   14286 -> 14283        (fresh N8)
+  i640__i640-314.stp                                   32879 -> 32877        (fresh N13)
+  i640__i640-324.stp                                   28749 -> 28746        (fresh U1e-05)
+  i640__i640-343.stp                                   30064 -> 30038        (fresh U1e-05)
+
+Reached the target (% of instance-seeds)
+group      pairs      NS raw          NS      DRR-BP  equal time
+H             28        17.9        28.6        32.1        35.7
+H2            28        25.0        32.1        46.4        42.9
+H+H2          56        21.4        30.4        39.3        39.3
+i640         200        34.0        36.0        52.0        44.5
+All three    256        31.2        34.8        49.2        43.4
+
+Paired, only DRR-BP hits / only the other arm hits (exact two-sided sign test)
+group              vs equal time                 vs NS             vs NS raw
+H                 4/5   p=1.0000        5/4   p=1.0000        5/1   p=0.2188
+H2                6/5   p=1.0000        6/2   p=0.2891        6/0   p=0.0312
+H+H2             10/10  p=1.0000       11/6   p=0.3323       11/1   p=0.0063
+i640             49/34  p=0.1239       55/23  p=0.0004       56/20  p=0.0000
+All three        59/44  p=0.1674       66/29  p=0.0002       67/21  p=0.0000
+
+Test 4 (descriptive): H and i640, split by whether NS (+completion) missed the target in an exploratory seed (101/202)
+  NS missed once+      pairs 134  NS  15.7  DRR-BP  38.8  (diff +23.1)  equal time  25.4  DRR-BP vs NS  44/13  p=0.0000  vs equal time  39/21  p=0.0273
+  NS hit both          pairs  70  NS  84.3  DRR-BP  70.0  (diff -14.3)  equal time  92.9  DRR-BP vs NS   4/14  p=0.0309  vs equal time   2/18  p=0.0004
+  NS in <2 expl. seeds pairs  24  NS   0.0  DRR-BP  50.0  (diff +50.0)  equal time   0.0  DRR-BP vs NS  12/0   p=0.0005  vs equal time  12/0   p=0.0005
+
+Post hoc (not in the protocol): All three, split by whether the DRR-BP time T is below the NS time B (then the control is NS alone)
+  T < B   pairs 100  NS raw  18.0  NS  21.0  DRR-BP  59.0  equal time  21.0  DRR-BP vs equal time  43/5   p=0.0000
+  T >= B  pairs 156  NS raw  39.7  NS  43.6  DRR-BP  42.9  equal time  57.7  DRR-BP vs equal time  16/39  p=0.0027
+
+Misses: median / 90th percentile excess cost over the target (%), count
+H           NS 0.361/0.933 n=20   DRR-BP 0.179/0.699 n=19
+H2          NS 0.262/1.031 n=19   DRR-BP 0.134/0.266 n=15
+H+H2        NS 0.262/1.031 n=39   DRR-BP 0.178/0.699 n=34
+i640        NS 0.224/1.317 n=128   DRR-BP 0.095/0.474 n=96
+All three   NS 0.228/1.087 n=167   DRR-BP 0.103/0.567 n=130
+
+Time per instance-seed (seconds): median NS time B, DRR-BP time T, T/B (quartiles), native calls in the control
+H          B   324.7  T   442.3  T/B 1.29 (0.85-1.72)  calls 20
+H2         B   392.4  T   472.7  T/B 1.35 (1.14-1.86)  calls 24
+H+H2       B   358.2  T   446.6  T/B 1.31 (1.05-1.72)  calls 22
+i640       B   178.7  T   200.6  T/B 1.11 (0.73-1.53)  calls 3
+All three  B   185.8  T   229.8  T/B 1.18 (0.76-1.58)  calls 8

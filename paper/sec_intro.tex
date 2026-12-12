@@ -1,0 +1,156 @@
+\section{Introduction}
+\label{sec:intro}
+
+Message-passing methods coordinate optimization decisions through repeated
+exchanges of local information between variables and constraints. Their
+local structure supports distributed and parallel computation. In its
+sum-product form, belief propagation (BP) estimates local marginal
+probabilities \citep{pearl1988,mezardmontanari2009}. Turning these beliefs
+into a feasible solution is analogous to rounding a fractional solution
+of a linear-programming relaxation: BP supplies probabilities, whereas
+the optimization problem requires discrete decisions. Selecting a value
+for each variable from these local quantities need not satisfy the
+constraints linking them. In operations research, \citet{shah2011message}
+surveys message passing for capacity planning, scheduling and dynamic
+resource allocation. Rigorous guarantees are available for particular
+structures: min-sum BP finds minimum-cost network flows in pseudopolynomial
+time with integral input and a unique optimum \citep{gamarnikshahwei2012},
+while \citet{salezshah2009} establish asymptotic correctness on random
+minimum-cost assignment instances. Extending this practical reach to
+NP-hard problems calls for additional algorithmic choices.
+
+The starting point of this study is a long-standing question about
+graph coloring. A proper 3-coloring assigns one of three colors
+to each vertex so that adjacent vertices differ; deciding whether one
+exists is NP-complete \citep{gareyjohnsonstockmeyer1976}. In the planted model,
+a hidden balanced partition supplies a legal coloring, and random edges
+are added only between its classes; the algorithm must find a coloring
+from the graph alone. In their spectral-coloring work, first presented
+at STOC in 1994, \citet{alonkahale1994,alonkahale1997} proved success
+for sufficiently large constant average degree and asked for an algorithm
+with a high-probability guarantee throughout the density spectrum.
+This all-density question motivates our choice of coloring: feasibility
+is assured, while density provides a controlled way to vary the difficulty
+of the search problem.
+
+Subsequent message-passing work supplies cavity predictions
+\citep{krzakala2009} and rigorous guarantees in sufficiently regular,
+large-degree planted models \citep{cojaoghlan2009}. To obtain discrete
+assignments, constraint-solving pipelines combine message passing with
+decimation, which fixes variables progressively; reinforcement, which
+strengthens current preferences; or a terminal search procedure
+\citep{braunstein2003,braunstein2007,riccitersenghi2009}. More than three decades
+after the original question, an all-density guarantee remains an open
+target. In particular, plain BP and its straightforward extensions have
+not supplied the required all-density guarantee. This motivates the
+hypothesis that reliable solution construction for NP-hard problems,
+even on random instances, may require embedding BP in a pipeline that
+stabilizes its dynamics and converts local preferences into complete
+solutions. We therefore ask which efficient BP-based pipeline reliably
+finds legal colorings across the tested densities.
+
+This pipeline perspective has concrete precedents in NP-hard optimization.
+For example, on the prize-collecting Steiner tree problem,
+\citet{biazzo2012} use reinforced max-sum updates, the zero-temperature
+form of BP, and show a tradeoff between reinforcement strength, running
+time and solution quality. Their method is competitive with approximation
+and branch-and-cut methods on large instances.
+For heterogeneous multi-depot vehicle routing, \citet{jeongjangchoi2025}
+average recent messages in a buffer to provide a damping effect, then
+refine the resulting customer assignments to address feasibility.
+They also discuss how convergence difficulties in homogeneous fleets
+can necessitate refinements that limit final solution quality. These
+works therefore establish reinforcement, stabilization and completion
+as substantive algorithmic choices, and relate message dynamics
+to the quality of the final solution.
+
+Coloring provides a direct test of whether these choices jointly produce
+a feasible solution. Every planted input has a legal coloring, and every
+edge constraint must be satisfied to find one: even a single conflicting
+edge invalidates the assignment. At fixed average degree, a small but
+roughly constant conflict fraction can leave an increasing number of
+defects as the graph grows. Moreover, an assignment with fewer conflicts
+need not be easier to repair, because correcting one conflict can create
+others. The design problem is therefore to coordinate the BP dynamics
+with a completion procedure that reliably reaches zero conflicts within
+the available computation.
+
+Our main result is an empirical algorithmic response to the
+Alon--Kahale challenge: a polynomial-time BP-based procedure that finds
+legal colorings throughout the tested density spectrum. With one solver
+specification chosen before the held-out evaluation, it colors 8,903 of
+9,000 planted graphs across 60 average degrees $c\in[0.5,30]$ and sizes
+250--4,000 vertices. These results supply an explicit algorithmic candidate;
+establishing its all-density high-probability guarantee remains the
+theoretical target. We also hope that the explicit algorithm and its
+component-level evidence will guide future proof efforts, including
+AI-assisted mathematical analysis.
+
+The procedure, \emph{DRR-BP}---BP with \emph{damping, reinforcement and
+repair}---combines synchronously damped and reinforced BP with bounded
+greedy repair and random restarts. Fixed caps on message
+updates, restarts and repair make its solver work linear in the number
+of vertices at fixed average degree. Matched component ablations show
+why the complete pipeline matters: on the 4,000-vertex graphs with
+$4.4\le c\le4.8$, raw BP assignments properly color only $1.1\%$ of
+inputs, while bounded repair raises success to $98.9\%$. Varying the
+damping strength further shows that assignments decoded from BP with
+fewer conflicting edges before repair can have a lower success rate
+after repair. Thus, the empirical response to the AK
+challenge rests on evaluating and selecting the complete solver, with
+the component study explaining how its stages work together.
+
+\begin{revblock}
+We then transfer DRR-BP's stages to two published message-passing solvers
+for other NP-hard problems (Section~\ref{sec:transfer}). For
+prize-collecting Steiner tree we use the standard benchmarks of the DIMACS
+implementation challenge. On its hypercube and incidence-weighted families,
+where the published MSGSTEINER solver \citep{biazzo2012} most often misses
+the best known tree, DRR-BP reaches that tree in 49\% of runs against
+35\%. Its authors used the hypercubes in their own comparison. For
+multi-depot vehicle routing with total capacity barely above demand, on
+instances from the generator of the published AMP-R solver
+\citep{jeongjangchoi2025}, DRR-BP solves 487 of 720 instances against 136 for AMP-R.
+\end{revblock}
+
+\paragraph{Contributions}
+\begin{enumerate}
+\item \emph{Component interactions in feasible-solution construction.}
+On identical graphs and random starts, we remove damping, reinforcement
+and repair and vary the damping strength. Under the selected synchronous
+update schedule and budget, the combination achieves substantially higher
+success than the reduced variants. Scoring both the raw decode and its
+repaired output separates assignment quality from verified feasibility;
+the damping sweep shows that the settings giving the cleanest raw
+decodes need not give the highest repaired success
+(Section~\ref{sec:ladder}).
+\item \emph{A comparison with established coloring heuristics.}
+We evaluate TabuCol, HEA, HEAD, parallel TabuCol, antivoter search,
+Kissat and BP-guided decimation on the same graphs, reporting success
+and computational cost under stated budgets. DRR-BP colors $97$--$99\%$
+of sampled window graphs through $N=4000$ and $93.3\%$ at $N=16000$.
+The comparison includes CPU-only DRR-BP and the tradeoff between its
+bounded update budget and the variable time to success of antivoter
+search (Section~\ref{sec:baselines}).
+\item \emph{Performance boundaries across size, budget and graph family.}
+We supplement the full 9,000-graph, 60-density evaluation with scaling
+to 16,000 vertices, iteration and restart sweeps, and three further
+instance families. Doubling the iteration and restart caps raises success
+at $N=16000$ from $93.3\%$ to $97.8\%$. The family comparisons identify
+small graphs and dense degree-flat graphs as settings favoring TabuCol
+(Sections~\ref{sec:scaling}--\ref{sec:sweep}).
+\item \rev{\emph{Transfer to two other NP-hard problems.}
+On standard prize-collecting Steiner tree benchmarks where the published
+reinforced max-sum solver usually misses the best known tree, DRR-BP
+reaches it in 49\% of runs against 35\%; fast restarts of that solver
+given the same time reach 43\%. On tight-capacity vehicle routing, DRR-BP
+solves 487 of 720 instances, against 136 for the published AMP-R solver
+(Section~\ref{sec:transfer}).}
+\end{enumerate}
+
+\rev{The paper proceeds as follows.} Section~\ref{sec:related} reviews related work, Section~\ref{sec:method}
+specifies DRR-BP, and Section~\ref{sec:setup} gives the experimental
+protocol. Section~\ref{sec:results} presents the coloring results,
+\rev{Section~\ref{sec:transfer} the transfers to Steiner tree and vehicle
+routing,} and Section~\ref{sec:discussion}
+discusses their implications for algorithm design and selection.

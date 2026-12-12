@@ -1,0 +1,50 @@
+03:45 START tune L100
+n=2000 c=4.5 done (102s)
+n=2000 c=4.64 done (181s)
+n=2000 c=4.8 done (120s)
+03:52 START tune L300
+n=2000 c=4.5 done (109s)
+n=2000 c=4.64 done (181s)
+n=2000 c=4.8 done (122s)
+03:59 START tune L1000
+n=2000 c=4.5 done (97s)
+n=2000 c=4.64 done (181s)
+n=2000 c=4.8 done (144s)
+results/cor/fairtune_L100.jsonl 9 1000000000.0
+results/cor/fairtune_L1000.jsonl 11 1000000000.0
+results/cor/fairtune_L300.jsonl 9 1000000000.0
+1000
+04:06 best L=1000
+04:06 START fair hea n2000
+n=2000 c=4.4 done (151s)
+n=2000 c=4.5 done (299s)
+n=2000 c=4.6 done (363s)
+n=2000 c=4.64 done (351s)
+n=2000 c=4.69 done (364s)
+n=2000 c=4.8 done (343s)
+n=2000 c=5.0 done (213s)
+04:40 START fair hea n4000
+n=4000 c=4.4 done (372s)
+n=4000 c=4.5 done (372s)
+n=4000 c=4.6 done (374s)
+n=4000 c=4.64 done (374s)
+n=4000 c=4.69 done (375s)
+n=4000 c=4.8 done (376s)
+n=4000 c=5.0 done (378s)
+05:24 START fair tabucol n4000
+n=4000 c=4.4 done (367s)
+n=4000 c=4.5 done (367s)
+n=4000 c=4.6 done (367s)
+n=4000 c=4.64 done (367s)
+n=4000 c=4.69 done (367s)
+n=4000 c=4.8 done (367s)
+n=4000 c=5.0 done (367s)
+06:07 START fair tabucol n8000
+n=8000 c=4.4 done (387s)
+n=8000 c=4.5 done (387s)
+n=8000 c=4.6 done (387s)
+n=8000 c=4.64 done (387s)
+n=8000 c=4.69 done (387s)
+n=8000 c=4.8 done (387s)
+n=8000 c=5.0 done (387s)
+06:52 FAIR_DONE

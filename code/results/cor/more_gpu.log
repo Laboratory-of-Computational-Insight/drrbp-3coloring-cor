@@ -1,0 +1,84 @@
+21:10 START budget n1000
+n=1000 c=2.0 done (55s)
+n=1000 c=3.35 done (55s)
+n=1000 c=4.0 done (56s)
+n=1000 c=4.4 done (55s)
+n=1000 c=4.5 done (54s)
+n=1000 c=4.6 done (57s)
+n=1000 c=4.64 done (55s)
+n=1000 c=4.69 done (55s)
+n=1000 c=4.8 done (54s)
+n=1000 c=5.0 done (54s)
+n=1000 c=6.0 done (51s)
+n=1000 c=10.0 done (50s)
+21:20 START budget n2000
+n=2000 c=2.0 done (65s)
+n=2000 c=3.35 done (67s)
+n=2000 c=4.0 done (68s)
+n=2000 c=4.4 done (67s)
+n=2000 c=4.5 done (66s)
+n=2000 c=4.6 done (66s)
+n=2000 c=4.64 done (67s)
+n=2000 c=4.69 done (66s)
+n=2000 c=4.8 done (66s)
+n=2000 c=5.0 done (65s)
+n=2000 c=6.0 done (63s)
+n=2000 c=10.0 done (54s)
+21:33 START budget n4000
+n=4000 c=2.0 done (94s)
+n=4000 c=3.35 done (94s)
+n=4000 c=4.0 done (94s)
+n=4000 c=4.4 done (91s)
+n=4000 c=4.5 done (89s)
+n=4000 c=4.6 done (91s)
+n=4000 c=4.64 done (90s)
+n=4000 c=4.69 done (89s)
+n=4000 c=4.8 done (84s)
+n=4000 c=5.0 done (83s)
+n=4000 c=6.0 done (83s)
+n=4000 c=10.0 done (89s)
+21:51 START scale n8000
+n=8000 c=2.0 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (114s)
+n=8000 c=3.35 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (114s)
+n=8000 c=4.0 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (112s)
+n=8000 c=4.4 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (111s)
+n=8000 c=4.5 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (111s)
+n=8000 c=4.6 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (111s)
+n=8000 c=4.64 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (113s)
+n=8000 c=4.69 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (112s)
+n=8000 c=4.8 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (73s)
+n=8000 c=5.0 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (66s)
+n=8000 c=6.0 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (97s)
+n=8000 c=10.0 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (89s)
+22:12 START scale n16000
+n=16000 c=2.0 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (284s)
+n=16000 c=3.35 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (265s)
+n=16000 c=4.0 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (280s)
+n=16000 c=4.4 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (282s)
+n=16000 c=4.5 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (291s)
+n=16000 c=4.6 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (301s)
+n=16000 c=4.64 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (275s)
+n=16000 c=4.69 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (298s)
+n=16000 c=4.8 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (285s)
+n=16000 c=5.0 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (305s)
+n=16000 c=6.0 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (270s)
+n=16000 c=10.0 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (345s)
+23:10 START other flat system n1000
+flat n=1000 system done
+23:13 START other flat system n2000
+flat n=2000 system done
+23:16 START other flat system n4000
+flat n=4000 system done
+23:21 START other gnp system n1000
+gnp n=1000 system done
+23:23 START other gnp system n2000
+gnp n=2000 system done
+23:26 START other gnp system n4000
+gnp n=4000 system done
+23:29 START other reg system n1000
+reg n=1000 system done
+23:30 START other reg system n2000
+reg n=2000 system done
+23:31 START other reg system n4000
+reg n=4000 system done
+23:32 GPU_DONE

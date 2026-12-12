@@ -1,0 +1,15 @@
+% steiner_confirm_summary.py (summary_steiner_confirm.txt), protocol STEINER_CONFIRM_PROTOCOL.md.
+% MSGSTEINER = native slow (+completion); same time = equal-time control.
+\begin{tabular}{@{}l r rrr rr@{}}
+\toprule
+ & & \multicolumn{3}{c}{Runs reaching the best known tree (\%)}
+ & \multicolumn{2}{c}{$p$, DRR-BP vs} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-7}
+Benchmark family & Runs & MSGSTEINER & DRR-BP & MSGSTEINER, same time & MSGSTEINER & same time \\
+\midrule
+Hypercubes (H) & 28 & 29 & 32 & 36 & 1.00 & 1.00 \\
+Hypercubes, held out (H2) & 28 & 32 & 46 & 43 & 0.29 & 1.00 \\
+Incidence-weighted (i640) & 200 & 36 & 52 & 45 & 0.0004 & 0.12 \\
+All & 256 & 35 & 49 & 43 & 0.0002 & 0.17 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,38 @@
+Large RANDOM runtime analysis -- authorized 29 November 2026
+===========================================================
+Primary group fixed before retrieving its complete runtime measurements:
+all 16 original RANDOM archive instances with N >= 8000. Four sizes:
+8000, 10000, 12000, 14000; all four prize parameters 1.2,1.5,2,3.
+All have approximately 8N undirected edges (average degree about 16).
+Control group: all 52 smaller original RANDOM instances, not selected by
+observed runtime or quality. Use both seeds 101 and 202 when complete.
+Report unfinished input/seed cases, never treat them as ties or exclude
+their existence from denominators. Do not launch any new runs for this analysis.
+
+Primary comparison: full four-run pipeline including all root selection
+and cleanup time against native_slow at rho=1e-5. Also report native_fast
+at rho=1e-3. Average the two replicate objectives and runtimes within an
+instance before giving instance-level aggregate statistics.
+
+Report median paired speedup over ALL matched instances, not just speedup
+winners; objective better/tied/worse counts; mean and median objective
+improvement; counts matching/improving objective within half the time;
+and the stricter count satisfying both conditions separately in each seed.
+Use the existing 1e-7 relative numerical comparison tolerance and identify
+it explicitly. This is not a practical 1% quality-equivalence margin.
+
+Secondary descriptive breakdowns: all four size strata and all four prize
+parameter strata, including every stratum and losses. These are exploratory,
+not multiple unadjusted opportunities to declare statistical significance.
+
+Fixed-prefix analysis: one damped rho=1e-5 run before cleanup, that same
+run after cleanup, and the full four-run pipeline. The first raw damped
+run shares message and graph-perturbation seeds with native_slow; preserve
+the distinction between this damping contrast and the complete portfolio.
+Report elapsed time to each FIXED prefix, not an oracle stopping time
+chosen separately for every graph after examining which rate won.
+
+The motivation is an observed single-seed speedup on N=14000, lambda=1.2,
+not an established whole-group effect. This subset is a post-hoc hypothesis
+inspired by the ongoing experiment; confirming evidence requires fresh
+instances/seeds under a frozen follow-up design. No manuscript claim yet.

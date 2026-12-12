@@ -1,0 +1,422 @@
+\begin{steinerblock}
+\section{Transfer to prize-collecting Steiner tree: protocol and results}
+\label{app:steiner}
+
+\rev{This appendix gives the protocol and full results of the Steiner
+transfer summarized in Section~\ref{sec:steiner}.}
+The coloring experiments motivate a cross-problem question: can the same
+component choices improve an established message-passing optimizer?
+We examine prize-collecting Steiner tree (PCST), using the released
+MSGSTEINER solver of \citet{biazzo2012,msgsteiner13}. A small feasible tree
+is easy to construct; selecting a valuable connected network is the
+optimization task.
+
+\subsection{Problem, original data and protocol}
+\label{sec:steiner-protocol}
+
+\paragraph{Objective and instances}
+Each edge $e$ has a nonnegative cost $w_e$ and each vertex $v$ a
+nonnegative prize $\pi_v$. For a nonempty tree $T$, we minimize
+\begin{equation}
+ C(T)=\sum_{e\in E(T)}w_e+\sum_{v\notin V(T)}\pi_v.
+ \label{eq:pcst-objective}
+\end{equation}
+The second term charges for vertices left out of the network. Connectivity,
+acyclicity and the objective are checked independently against the original
+input, so output quality is the cost of a verified feasible tree.
+
+We use all 336 instances in the original archives obtained from the
+benchmark maintainers \citep{ljubicpcstbenchmarks,dimacs2014pcst}:
+K (23), P (11), C, D and E (40 each), H (14), i640 (100) and RANDOM (68).
+The H family contains weighted hypercubes; i640 contains incidence-weighted
+graphs; RANDOM contains sparse random graphs. The inputs span
+64--14,000 vertices. The RANDOM archive supplies 68 instances, including
+larger sizes, whereas \citet{biazzo2012} describe 480 generated samples;
+we use the supplied files as they stand. Every input is checked for valid
+vertices, nonnegative costs and prizes, and duplicate edges. Checksums
+identify the exact archive members (Appendix~\ref{app:steiner-repro}).
+
+\paragraph{\rev{MSGSTEINER settings} and transferred components}
+MSGSTEINER already uses reinforced max-sum, the zero-temperature
+optimization form of BP, with reinforcement strength increasing as
+$\gamma_t=\rho t$, and retains its best candidate during a run.
+We keep these mechanisms and compare its two reinforcement settings
+$\rho=10^{-3}$ (\emph{\rev{MSGSTEINER fast}}) and $10^{-5}$ (\emph{\rev{MSGSTEINER slow}}),
+both used in the original H comparison \citep{biazzo2012}.
+
+\rev{\emph{DRR-BP}} performs four sequential runs at
+$\rho\in(10^{-5},10^{-4},10^{-3},3\cdot10^{-3})$, adds damping of weight
+$0.5$ to normalized cavity messages, and applies at most five tree-completion
+passes to each decoded output. Completion alternates a minimum spanning
+tree on the selected vertices with optimal connected-subtree pruning,
+retaining the best resulting objective. These are established Steiner
+operations discussed by \citet{biazzo2012}; the experiment tests their
+interaction with stabilized, finite reinforced runs. This adaptation uses
+Steiner-specific tree operations, rather than the coloring repair.
+\rev{These are DRR-BP's stages: damping, a ladder of reinforcement
+rates across restarts, and bounded repair, here tree completion in place
+of min-conflicts. Its messages are MSGSTEINER's max-sum messages. Because
+MSGSTEINER already reinforces at a single rate, DRR-BP adds damping, the
+rate ladder with restarts, and the repair.}
+
+To isolate damping, we also score the \emph{first raw run} of \rev{DRR-BP}
+before completion. It has the same $\rho=10^{-5}$ and message seed as
+\rev{MSGSTEINER slow}, and differs in the added damping. \rev{DRR-BP} changes
+the rates and initializations as well as adding completion; its gains
+concern that combined allocation of computation, not restarts alone.
+
+\paragraph{Stopping, timing and aggregation}
+Each solve phase uses the released code's stopping criterion: 10 successive
+objective changes below $10^{-5}$ while its connectivity check passes,
+or a message residual below $10^{-5}$, or 100,000 iterations. \rev{MSGSTEINER's}
+root-selection stage uses 100 stable-objective comparisons and its own
+100,000-iteration cap. All methods
+use the same search-depth parameter $D=30$ and \rev{MSGSTEINER's} $10^{-6}$ input
+perturbations; scoring uses the unperturbed objective in
+Equation~\eqref{eq:pcst-objective}. The depth controls the search
+representation, not feasibility of the unrooted benchmark tree.
+These shared settings define a comparison of the released solver and its
+adaptation, rather than a reconstruction of every published run setting.
+
+Two message seeds, 101 and 202, are used per input; \rev{DRR-BP's} four
+runs use seed offsets $0,1,2,3$. For an input and outer seed, all methods
+run on the same machine in a reproducibly shuffled order. Each single-thread
+solver call includes its own root selection. \rev{DRR-BP} time sums all
+four run times and completion times; raw damping-only time includes root
+selection and message updates, with no completion. Execution uses two
+40-logical-CPU Linux nodes, with up to 40 independent single-thread solves
+per node (GCC 11.5, \texttt{-O2}). Runtime is an outcome of this
+convergence-based protocol, rather than an equal-time cap.
+
+We first average objectives and elapsed times over the two seeds within
+each input, then compare inputs. For baseline $B$, we report
+\begin{equation}
+ \Delta C_i=100\frac{\overline C_i^B-\overline C_i^{\mathrm{full}}}
+                        {\overline C_i^B},
+ \qquad
+ S_i=\frac{\overline T_i^B}{\overline T_i^{\mathrm{variant}}}.
+ \label{eq:steiner-metrics}
+\end{equation}
+Positive $\Delta C_i$ means lower cost; speedup $S_i>1$ means faster
+execution. We give mean objective improvements, better/tied/worse counts
+and median paired speedups. Numerical ties use a $10^{-7}$ relative
+tolerance; exact equality is checked separately for the damping result.
+These are direct solver comparisons: instance-specific reference optima
+and bounds have not yet been verified for this analysis.
+
+\subsection{Overall objective comparison}
+\label{sec:steiner-quality}
+
+\rev{DRR-BP} produces modest overall objective gains, with a stronger
+advantage over \rev{MSGSTEINER fast} than over \rev{MSGSTEINER slow}
+(Table~\ref{tab:steiner-quality}). Against \rev{MSGSTEINER slow} it improves \rev{102 of
+336 inputs, ties 199} and loses on 35, for a mean cost reduction of
+\rev{$0.091\%$}. K and i640 contribute useful improvements; C and E include
+regressions. \rev{DRR-BP} is an additional quality--time operating point
+whose value depends on the instance regime. \rev{These means average over
+near misses; \ref{sec:steiner-hits} scores the same runs by whether
+they reach the best known tree, which locates that regime.}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\stnfloat
+\resizebox{\textwidth}{!}{\input{tab_steiner_quality.tex}}
+\caption{Steiner objective comparison: \rev{DRR-BP} versus each
+\rev{MSGSTEINER setting}. B/T/W counts inputs on which \rev{DRR-BP} is better,
+tied or worse; $\Delta C$ is mean percentage cost reduction, positive
+for improvement. Each input averages two seeds. \rev{Available is the
+number of inputs in the family}; the RANDOM slow-setting mean is
+$+0.00024\%$, rounded to three decimals here.}
+\label{tab:steiner-quality}
+\end{table}
+
+\subsection{Damping shortens slow reinforced runs at matched quality}
+\label{sec:steiner-damping}
+
+The clearer transfer finding is a runtime effect within RANDOM.
+Edge costs take values in $\{1,2,4\}$, and prize scale
+$\lambda\in\{1.2,1.5,2,3\}$ controls the cost of omitting vertices.
+Higher prizes favor larger selected networks. We examine every prize
+stratum, rather than selecting individual speedup winners
+(Table~\ref{tab:steiner-speed}). This subgroup and fixed-prefix analysis
+is exploratory: it was motivated by the observed quality--time heterogeneity.
+
+For all 34 instances with $\lambda\in\{2,3\}$, spanning 200--14,000
+vertices, the first damped run returns \emph{exactly} the \rev{MSGSTEINER slow}
+objective in each of the 68 paired runs, before tree completion.
+Its median paired end-to-end speedup is $3.21\times$: $3.35\times$ at
+$\lambda=2$ and $3.15\times$ at $\lambda=3$. On 23 of 34 inputs it
+matches quality in at most half the \rev{MSGSTEINER slow} time when averaged over
+seeds; on 19 the half-time condition holds separately in both seeds.
+The group has an input-defined interpretation: median fractions of
+vertices selected by \rev{MSGSTEINER slow} are about $51\%$ and $68\%$ in these
+two prize regimes.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\stnfloat
+\resizebox{\textwidth}{!}{\input{tab_steiner_speed.tex}}
+\caption{RANDOM prize strata. Objective counts compare the first raw
+damped run with \rev{MSGSTEINER slow}. Speedups are medians of paired time ratios;
+$>1$ means faster. The \rev{DRR-BP} column includes all four runs and completion.
+All inputs are complete except one of 17 at $\lambda=1.2$. The combined
+higher-prize group matches the objective exactly in every individual run.}
+\label{tab:steiner-speed}
+\end{table}
+
+\rev{DRR-BP} preserves these same objectives but has a smaller
+$1.89\times$ median speedup over \rev{MSGSTEINER slow}: its extra rates and completion
+add no quality improvement in this group. Damping alone therefore captures
+the useful change in this operating regime. At the lower prize scales,
+objective regressions accompany the damping-only speedups; the same
+conclusion does not extend uniformly across RANDOM.
+
+The \rev{MSGSTEINER fast} control is important for algorithm selection. It also
+returns these exact objectives on all 34 higher-prize inputs and remains
+faster: median speedup of the damped slow run relative to \rev{MSGSTEINER fast}
+is $0.43$, and that of \rev{DRR-BP} is $0.14$. The supported finding
+is an acceleration of slow reinforced max-sum at fixed reinforcement rate,
+with preserved observed objective quality.
+
+\begin{revblock}
+\subsection{All-or-nothing difficulty: reaching the best known tree}
+\label{sec:steiner-hits}
+
+\paragraph{Scoring runs as hit or miss}
+The objective comparison of \ref{sec:steiner-quality} averages
+costs over runs that end at slightly different trees. In coloring, an
+attempt either succeeds or fails, and DRR-BP's restarts at varied
+reinforcement rates raise the chance that some attempt succeeds. PCST
+always yields a feasible tree, but it contains a success event of the
+same all-or-nothing kind: a run either reaches the best known tree or
+stops at a worse one. We therefore re-scored every run of the full-suite
+experiment as a hit or a miss, using all \rev{672} input--seed pairs. The target of an input is the lowest
+completed objective that any of our runs found for it, with any method
+and seed, including the confirmation runs below; a run hits when its objective is within a relative $10^{-7}$
+of the target. Targets are best known values from these runs, not proven
+optima. This scoring was chosen after the runs, and its conclusion is
+tested on new data below.
+
+\paragraph{Where the difficulty is all-or-nothing}
+We locate the difficult regimes by how often the published solver itself
+reaches the target, a criterion that does not involve our method
+(Table~\ref{tab:steiner-hits}). With the same completion added, \rev{MSGSTEINER
+slow} reaches the target in 79--95\% of runs on C, D, E, K, P and RANDOM,
+but only in 29\% on H and \rev{38\%} on i640. Its misses on these two families
+are near misses: the median missed tree costs \rev{$0.30\%$} more than the
+target, and 90\% cost at most $1.1\%$ more. Most runs therefore miss the
+best tree while the mean cost hardly changes, which is why the averages
+of Table~\ref{tab:steiner-quality} differ only modestly. A single \rev{MSGSTEINER
+fast} call reaches the target in about 20\% of calls on the two families;
+adding such calls up to DRR-BP's time raises \rev{MSGSTEINER slow}'s rate from
+\rev{37\% to 42\%} (below). Neither family was
+built by us. Both are prize-collecting versions of SteinLib's hypercube
+and incidence-weighted graphs \citep{koch2001steinlib}, distributed in the
+DIMACS archive \citep{dimacs2014pcst}. The i640 files name the first
+author of \citet{biazzo2012} as their creator, and H is the family of the
+original paper's slow-rate comparison.
+
+\paragraph{Exploratory comparison}
+On H and i640 together, DRR-BP reaches the target in \rev{55\% of 228}
+input--seed pairs, against \rev{37\%} for \rev{MSGSTEINER slow} with completion and
+\rev{35\%} for \rev{MSGSTEINER slow} as released. Its median time is \rev{$1.21$} times that of
+the \rev{MSGSTEINER slow} run. To test whether the gain is only extra time, an
+equal-time control continues \rev{MSGSTEINER slow} with \rev{MSGSTEINER fast} calls, each
+completed, until it has used DRR-BP's time on that input and seed.
+Its added calls reuse the root found by its first call, which favors the
+control. The control reaches \rev{42\%}. Paired by input and seed, only
+DRR-BP hits in \rev{61} cases and only the control in 30 (two-sided exact
+sign test, \rev{$p=0.002$}); i640 alone gives \rev{54} against 27 (\rev{$p=0.004$}), and
+H gives 7 against 3. On the six other families, both reach the target in
+73--97\% of runs and no paired difference is significant. On P, with
+eleven small inputs, DRR-BP is worse than the control (73\% against
+91\%). Pooled over all eight families, the equal-time comparison is \rev{77}
+against 58 (\rev{$p=0.12$}): the gain is confined to the two all-or-nothing
+families. Damping alone, applied to the slow run, raises the H and i640
+hit rate from \rev{37\% to 46\% (49 against 29, $p=0.031$)}, and the three
+faster rates supply the rest; on P and RANDOM, damping alone loses.
+Because MSGSTEINER already uses reinforcement, DRR-BP's contribution
+here is damping, the rate ladder with restarts, and completion of each
+run. In this exploratory comparison, the control's \rev{MSGSTEINER fast} calls ran
+on a different machine from the other calls; their times are converted by
+the median ratio of identical calls on the two machines (2.11).
+
+\paragraph{Confirmation on fresh seeds and held-out inputs}
+Because H and i640 were singled out after the runs, we fixed a
+confirmation protocol before generating new data. It uses fresh message
+seeds 303 and 404 on all H and i640 inputs, and on the 14 inputs of the
+DIMACS H2 archive. H2 applies the H hypercube construction with
+different random weights, and we had not run it before. Methods,
+completion and stopping are unchanged, every call runs on one machine,
+and targets are defined as above. The primary test is the paired
+equal-time comparison pooled over all 256 input--seed pairs
+(Table~\ref{tab:steiner-confirm}). DRR-BP reaches the target in 49\% of them, against 43\% for the
+equal-time control and 35\% for \rev{MSGSTEINER slow} with completion. Only DRR-BP
+hits in 59 pairs and only the control in 44 ($p=0.17$), so the
+exploratory equal-time gain is not confirmed. DRR-BP against the control
+is 52\% against 45\% on the fresh i640 seeds (49 against 34, $p=0.12$),
+46\% against 43\% on the held-out H2 inputs (6 against 5) and 32\% against
+36\% on the fresh H seeds (4 against 5). The secondary comparison with the
+published solver is confirmed. Against \rev{MSGSTEINER slow} with completion, only
+DRR-BP hits in 66 pairs and only \rev{MSGSTEINER slow} in 29 ($p=0.0002$); against
+\rev{MSGSTEINER slow} as released, 67 against 21 ($p<10^{-5}$), including 6 against
+0 on H2 ($p=0.031$). DRR-BP's median time is 1.18 times that of the \rev{MSGSTEINER
+slow} run, and its misses are closer to the target: median excess
+$0.10\%$, against $0.23\%$ for \rev{MSGSTEINER slow} with completion.
+
+The protocol also split the H and i640 inputs by whether \rev{MSGSTEINER slow} had
+missed the target in an exploratory seed. Where it had missed (134 pairs),
+DRR-BP reaches the target in 39\%, against 16\% for \rev{MSGSTEINER slow} and 25\%
+for the control. Where it had hit in both seeds (70 pairs), DRR-BP
+reaches 70\%, against 84\% and 93\%. On the \rev{12 slowest i640 inputs,
+a third group of the protocol}, one \rev{MSGSTEINER slow} run takes two to four and a
+half hours, longer than all of DRR-BP in 23 of the 24 pairs; DRR-BP
+reaches the target in 12 of the 24, \rev{MSGSTEINER slow} and the control in none.
+A split by time, which is not part of the protocol, shows where the pooled
+result comes from. In the 100 pairs where DRR-BP finishes before the
+\rev{MSGSTEINER slow} run, the control has no time for further calls, and DRR-BP
+reaches the target in 59\% against 21\%. In the other 156 pairs, the
+control's \rev{MSGSTEINER fast} calls reach 58\%, against 43\% for DRR-BP (16 against
+39, $p=0.003$).
+
+\paragraph{Interpretation}
+Where the published solver almost always reaches the best known tree,
+there is little to gain, and the extra rates cost time, as on P. Where
+its success is infrequent and all-or-nothing, a single run usually stops
+just short of the best tree, and restarts with completion reach it more
+often: on fresh seeds and held-out inputs, DRR-BP does so in 49\% of
+runs against 35\% for the published solver. A mean-cost comparison hides
+this, because a miss costs only a fraction of a percent. Given the same
+time, however, restarts of the published solver at its own fast setting,
+with the same completion, recover most of the gain. DRR-BP's damping and
+rate ladder add a clear advantage only where one slow \rev{MSGSTEINER} run outlasts
+the whole DRR-BP schedule. We compare only with MSGSTEINER configurations;
+exact PCST solvers, which certify optimal trees, are outside this
+comparison.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\revfloat
+\resizebox{\textwidth}{!}{\input{tab_steiner_hits.tex}}
+\caption{Exploratory Steiner runs (seeds 101 and 202) scored as hit or miss: the percentage of
+input--seed pairs whose final tree reaches the best known value. \rev{MSGSTEINER
+slow} is the released solver at $\rho=10^{-5}$, without and with
+DRR-BP's completion. The equal-time control is \rev{MSGSTEINER slow} followed by
+completed \rev{MSGSTEINER fast} calls up to DRR-BP's time. The last two
+columns count pairs where only DRR-BP or only the control hits,
+with a two-sided exact sign test. Targets are best known values over all
+our runs, including the confirmation runs of Table~\ref{tab:steiner-confirm}.}
+\label{tab:steiner-hits}
+\end{table}
+\end{revblock}
+
+\end{steinerblock}
+
+\begin{steinerblock}
+\subsection{Implementation and snapshot}
+\label{app:steiner-repro}
+
+\paragraph{Reference implementation and damping}
+The reference is MSGSTEINER 1.3 \citep{msgsteiner13}. We retain an
+untouched executable and build a separate instrumented variant for
+incumbent output, phase-specific stopping diagnostics and optional damping.
+\rev{MSGSTEINER's} shuffled, in-place max-sum schedule, linear reinforcement and
+best-incumbent mechanism remain in every variant. With damping disabled,
+nine parity tests, including an unrooted original H instance, reproduce
+the untouched executable on each target node. Eight small-instance checks
+per node also verify damping/completion outputs against exhaustive rooted
+optima and check that completion does not increase cost.
+
+In the compressed max-sum representation of \citet{biazzo2012}, we damp
+the normalized cavity fields $A,B,D,E$ by blending each proposed value
+with its previous value with weight $0.5$, then renormalize. Auxiliary
+reinforcement fields $F,G$ keep their \rev{original} updates. An impossible state
+keeps the \rev{original} sentinel; a finite proposal is not averaged with an
+impossible previous value. This is an explicit max-sum adaptation of
+stabilization, not probability-space averaging of the coloring messages.
+Damping is applied in root selection as well as in the final solve.
+
+The solve phase stops after 10 successive objective differences below
+$10^{-5}$ while \rev{MSGSTEINER's} connectivity check passes, or when its message
+residual is at most $10^{-5}$, or at 100,000 iterations. Root selection uses
+100 stable-objective comparisons and its own 100,000-iteration cap.
+The seed for \rev{MSGSTEINER's} input perturbations is 123, with noise amplitude
+$10^{-6}$ for all variants. Each output is rescored on the original costs
+and prizes.
+The shared depth parameter is 30, and all calls use one thread.
+Stable objective and small message residual are recorded as different
+stopping reasons; neither is an optimality certificate.
+
+\paragraph{Tree completion}
+For the selected vertex set, compute a minimum spanning tree using original
+edges. On that tree, dynamic programming finds the most profitable nonempty
+connected subtree, allowing the root to change because PCST is unrooted.
+Repeat at most five times, stopping if the objective is unchanged. Each
+pass is independently checked and objective-nonincreasing. \rev{DRR-BP}
+keeps the lowest verified cost after completion across all four
+rates. Its first raw run is also retained to provide the paired
+damping-only comparison with \rev{MSGSTEINER slow} before these operations.
+
+\paragraph{Replicates, coverage and aggregation}
+For each input, outer seeds 101 and 202 define two independent message
+initializations. \rev{MSGSTEINER fast} and slow use that seed; the four \rev{DRR-BP}
+runs use seed offsets 0--3 in the fixed rate order
+$(10^{-5},10^{-4},10^{-3},3\cdot10^{-3})$. The first raw damped run and
+\rev{MSGSTEINER slow} therefore share rate and seed. All arms for one input/seed
+execute sequentially on the same node; their order is shuffled reproducibly.
+The measured wall-clock configuration has up to 40 concurrent single-thread
+solves on each 40-logical-CPU node. Timings include process startup, input
+loading and root selection; \rev{DRR-BP} also pays for every completion.
+The files preserve objective, runtime and individual call information,
+rather than reporting only the winning rate's time.
+
+\rev{The Steiner code folder holds the final input/seed records used in
+this appendix and a suite manifest that lists} all 336 original inputs, archive and
+member checksums, sizes and coverage targets. It also preserves the
+unverified status of optimum/bound fields. The public RANDOM archive
+contains 68 inputs and the E archive has 2,500-vertex graphs; we retain
+these source-file properties rather than replacing them to match the
+paper's textual size/sample descriptions. Neither archive weights nor
+third-party solver source are redistributed \rev{in the repository}.
+
+Run \texttt{python3 steiner\_summary.py} in the paper directory to regenerate
+the numerical rows and check both saved Steiner tables. The script includes
+an input only when both seeds and all three methods are complete. It first
+averages cost and time over seeds within the input, then reports mean
+relative objective improvement and median paired time ratio across inputs.
+The RANDOM subgroup spans all original sizes for the specified prize
+scales. Its 34 higher-prize inputs are fully observed. Input
+subgroups and fixed pipeline prefixes were examined after observing
+heterogeneity; \rev{the hit-or-miss result was then tested on fresh seeds
+and held-out inputs (\ref{sec:steiner-hits}).}
+
+\begin{revblock}
+\paragraph{Hit-or-miss analysis and confirmation}
+\ref{sec:steiner-hits} uses all \rev{672} input--seed pairs. For each
+input, the script \texttt{steiner\_hits.py} sets the target to the
+lowest completed objective in any of our runs and scores every call and
+strategy against it, including the equal-time control and the miss-gap
+statistics. The equal-time control's \rev{MSGSTEINER fast} calls were rerun on a
+second machine with the same executable; they reproduce the cluster's
+objectives and roots exactly, and their times are converted by the
+median ratio of identical calls (2.11). The confirmation protocol was
+written before its first call. \texttt{steiner\_confirm.py} runs every
+call for seeds 303 and 404 on one 16-core machine, 14 concurrent
+single-thread calls, on all H and i640 inputs and on the 14 inputs of
+the DIMACS PCSPG-H2 archive (SHA-256 \texttt{dbfc3e84\dots}). Before the
+run, it reproduced the seed-101 cluster calls on two H inputs exactly.
+The run took 356 CPU-hours, and no call failed.
+\texttt{steiner\_confirm\_summary.py} computes the protocol's tests and one
+split by time that the protocol did not specify. The repository's
+\texttt{code/transfer/steiner/hits} directory holds the protocol, these
+scripts, the per-call objectives and times of both runs, the targets and
+the summaries from which Tables~\ref{tab:steiner-hits} and~\ref{tab:steiner-confirm} are copied.
+\end{revblock}
+\end{steinerblock}
+

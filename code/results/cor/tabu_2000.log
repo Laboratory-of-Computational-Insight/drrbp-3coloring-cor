@@ -1,0 +1,13 @@
+n=2000 c=2.0 done (4s)
+n=2000 c=3.35 done (3s)
+n=2000 c=4.0 done (2s)
+n=2000 c=4.4 done (168s)
+n=2000 c=4.5 done (390s)
+n=2000 c=4.6 done (491s)
+n=2000 c=4.64 done (486s)
+n=2000 c=4.69 done (470s)
+n=2000 c=4.8 done (440s)
+n=2000 c=5.0 done (391s)
+n=2000 c=6.0 done (8s)
+n=2000 c=10.0 done (3s)
+19:05 TABU_2000_DONE

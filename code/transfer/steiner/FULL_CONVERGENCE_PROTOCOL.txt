@@ -1,0 +1,72 @@
+Approved full original-archive comparison, 28 November 2026
+==========================================================
+PI approved: launch all data, two native rho settings and a four-run
+damped/completed portfolio, using convergence stopping rather than a small
+wall-clock cutoff. This is an exploratory transfer experiment, not a claim
+of exact reproduction of every original paper setting.
+
+Coverage: 336 original archive members, independently parsed and validated:
+K 23, P 11, C 40, D 40, E 40, H 14, i640 100, RANDOM 68.
+Do not replace the 68 public RANDOM instances by generated graphs to match
+the paper's stated 480 samples. The public archive includes graphs larger
+than the paper's described range. E inputs have 2500 vertices in the archive.
+These source-versus-paper discrepancies are preserved, not silently fixed.
+Every member and source archive has a SHA256 in full_suite/manifest.json.
+No preprocessed substitutes, no H2, and no filtering by our prior outcomes.
+
+Two outer replicate seeds (101,202), preserving the pilot replicate design.
+For each input and seed:
+  native_fast: one native run, rho=0.001, damping off, no added cleanup.
+  native_slow: one native run, rho=0.00001, damping off, no added cleanup.
+  ours: four sequential runs, rho=0.00001,0.0001,0.001,0.003;
+        normalized-cavity damping 0.5; respective message seeds seed+j;
+        at most five induced-MST/optimal-subtree cleanup passes per output;
+        keep best independently verified final objective.
+All arms pay for their own native root selection. Ours pays for all four
+runs and completion. Arm order is reproducibly shuffled within input/seed.
+Runtimes are outcomes, not matched budgets in this convergence experiment.
+The four sequential runs are not reported as one-run execution time.
+
+Stopping is the released code's rule: tolerance 1e-5, 10 successive stable
+objective comparisons during a connected solve, or message residual below
+tolerance, or maximum 100000 iterations. Root stage uses 100 stable objective
+comparisons. Iteration cap is logged separately from convergence. Reinforcement
+increases linearly from zero. Native graph perturbation noise is its default
+1e-6; internal instance seed 123 for all arms. Objective is independently
+recomputed against UNPERTURBED original input costs/prizes.
+
+D=30 remains a shared SEARCH parameter from the pilot; the paper does not
+establish one depth choice for every published experiment. It is not a depth
+constraint in the unrooted benchmark objective. No claim of reproducing the
+published gap values until settings and reference values are matched.
+
+Original native source/executable stays unchanged for parity tests. Production
+uses the separately built instrumented executable at damping 0 or 0.5. It
+adds incumbent output timestamps, final root marker, stopping diagnostics,
+and optional damping (see build/transfer/changes.patch). Nine native parity
+tests and eight damping/completion exact checks pass on each target machine.
+Message normalization and damping semantics are documented in the earlier
+HARD_BENCHMARK_PROTOCOL.txt. Completion is established Steiner machinery.
+
+No invented ground truth: reference fields initially null/status
+not_yet_verified until a source is independently matched to the same original
+instance and objective convention. Save proven optima, lower bounds and best
+known feasible values with distinct statuses. Results remain usable for direct
+paired objective comparisons while reference lookup is outstanding.
+
+Save for each solver call: command, rate, seed, host, return code, raw stdout/
+stderr, stopping reasons and iteration counts separately for root/solve,
+raw objective/tree/verification, repaired objective/tree/time, and total time.
+Incumbent trace timestamps are relative to the solve phase; do not label them
+total end-to-end times without root/setup accounting. Failures stay failures;
+there is no silently scored wrapper singleton fallback in this experiment.
+Each call is checkpointed atomically. Each input/seed summary holds all six
+calls. Expected: 672 input/seed summaries and 4032 solver-call records.
+
+Deployment: /truenas/home/vilenchi/pcst-full-convergence-20261128
+Two Slurm CPUonly jobs, one on hpc-apps1 and one on hpc-apps2, each with
+40 independent single-thread workers and 96GB allocation. Stable shuffled
+input/seed tasks are split in two disjoint shards. Both preflights must pass.
+Partition max walltime is 24h; requests are 23h50m. A scheduler timeout is
+not convergence. Preserve logs and resume only missing calls if required.
+No GPU, no system package installation, no paper/repository edits or pushes.

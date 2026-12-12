@@ -1,0 +1,58 @@
+02:07 START flat-high tabucol n250
+flat n=250 tabucol done
+02:15 START flat-high tabucol n1000
+flat n=1000 tabucol done
+02:25 START hea tune L=1n pop=10
+n=2000 c=4.5 done (61s)
+n=2000 c=4.64 done (61s)
+n=2000 c=4.8 done (61s)
+02:28 START hea tune L=3n pop=10
+n=2000 c=4.5 done (61s)
+n=2000 c=4.64 done (61s)
+n=2000 c=4.8 done (61s)
+02:32 START hea tune L=10n pop=10
+n=2000 c=4.5 done (61s)
+n=2000 c=4.64 done (61s)
+n=2000 c=4.8 done (61s)
+02:35 START hea tune L=30n pop=10
+n=2000 c=4.5 done (61s)
+n=2000 c=4.64 done (61s)
+n=2000 c=4.8 done (61s)
+02:38 START hea tune L=100n pop=10
+n=2000 c=4.5 done (61s)
+n=2000 c=4.64 done (61s)
+n=2000 c=4.8 done (61s)
+02:41 START hea tune L=10n pop=20
+n=2000 c=4.5 done (61s)
+n=2000 c=4.64 done (61s)
+n=2000 c=4.8 done (61s)
+02:44 START hea tune L=10n pop=5
+n=2000 c=4.5 done (61s)
+n=2000 c=4.64 done (61s)
+n=2000 c=4.8 done (61s)
+02:47 best HEA L=100n pop=10
+02:47 START hea-best n1000
+n=1000 c=4.4 done (63s)
+n=1000 c=4.5 done (64s)
+n=1000 c=4.6 done (68s)
+n=1000 c=4.64 done (120s)
+n=1000 c=4.69 done (67s)
+n=1000 c=4.8 done (65s)
+n=1000 c=5.0 done (64s)
+02:55 START hea-best n2000
+n=2000 c=4.4 done (85s)
+n=2000 c=4.5 done (138s)
+n=2000 c=4.6 done (181s)
+n=2000 c=4.64 done (182s)
+n=2000 c=4.69 done (182s)
+n=2000 c=4.8 done (164s)
+n=2000 c=5.0 done (122s)
+03:13 START hea-best n4000
+n=4000 c=4.4 done (188s)
+n=4000 c=4.5 done (187s)
+n=4000 c=4.6 done (187s)
+n=4000 c=4.64 done (187s)
+n=4000 c=4.69 done (187s)
+n=4000 c=4.8 done (187s)
+n=4000 c=5.0 done (187s)
+03:35 CPU_DONE

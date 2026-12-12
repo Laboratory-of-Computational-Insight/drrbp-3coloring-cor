@@ -1,0 +1,156 @@
+\documentclass[preprint,12pt,authoryear]{elsarticle}
+% Computers & Operations Research uses the Elsevier elsarticle class.
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{xcolor}
+\usepackage[noend]{algpseudocode}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\floatstyle{ruled}
+\newfloat{algorithm}{tbp}{loa}
+\floatname{algorithm}{Algorithm}
+\newtheorem{openproblem}{Open Problem}
+
+% Results not yet final are marked in red; the draft must contain none at submission.
+\newcommand{\pend}[1]{\textcolor{red}{\textbf{[PENDING: #1]}}}
+\newcommand{\tbd}{\textcolor{red}{\textbf{tbd}}}
+% Changes relative to the version of 3 December 2026 (commit e92e9ff) are shown in red.
+% Revision marking: set \markrevisionstrue to show changes in red and the
+% unchanged Steiner text in purple; with \markrevisionsfalse all text is black.
+\newif\ifmarkrevisions \markrevisionsfalse
+\ifmarkrevisions\colorlet{revcol}{red}\else\colorlet{revcol}{black}\fi
+\newcommand{\rev}[1]{\textcolor{revcol}{#1}}
+\newenvironment{revblock}{\par\color{revcol}}{\par}
+% Proposed deletions (struck through) awaiting approval; none may remain at submission.
+\usepackage[normalem]{ulem}
+\newcommand{\del}[1]{\textcolor{red}{\sout{#1}}}
+% The Steiner transfer (unchanged text) is shown in purple.
+\ifmarkrevisions\definecolor{stnpurple}{RGB}{112,48,160}\else\colorlet{stnpurple}{black}\fi
+\newcommand{\stn}[1]{\textcolor{stnpurple}{#1}}
+\newenvironment{steinerblock}{\par\color{stnpurple}}{\par}
+% Color a whole float, including its "Table x:" / "Figure x:" label.
+\makeatletter
+\newcommand{\captioncolor}{}
+\let\rev@origmakecaption\@makecaption
+\long\def\@makecaption#1#2{\captioncolor\rev@origmakecaption{#1}{#2}}
+\newcommand{\revfloat}{\color{revcol}\def\captioncolor{\color{revcol}}}
+\newcommand{\stnfloat}{\color{stnpurple}\def\captioncolor{\color{stnpurple}}}
+% Bibliography entries added in this revision are shown in red.
+\newcommand{\revbibkeys}{,minton1992,helsgaun2017lkh3,cpsat,koch2001steinlib,bayati2008steiner,ljubic2006pcst,gamrath2017scipjack,vidal2012hgs,}
+\AtBeginDocument{%
+  \let\rev@origbibitem\bibitem
+  \renewcommand{\bibitem}[2][]{\rev@origbibitem[#1]{#2}%
+    \@expandtwoargs\in@{,#2,}{\revbibkeys}\ifin@\color{revcol}\else\normalcolor\fi}}
+\makeatother
+
+\journal{Computers \& Operations Research}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Damping, reinforcement and repair for fixed-budget belief propagation
+in combinatorial search}
+
+\author[a]{Elad Shoham\corref{cor1}}
+\ead{shellad@post.bgu.ac.il}
+\author[b]{Havana Rika}
+\ead{havanari@mta.ac.il}
+\author[a]{Dan Vilenchik}
+\ead{vilenchi@bgu.ac.il}
+\cortext[cor1]{Corresponding author.}
+\affiliation[a]{organization={School of Electrical and Computer Engineering,
+Ben-Gurion University of the Negev},city={Beer-Sheva},
+postcode={8410501},country={Israel}}
+\affiliation[b]{organization={The Academic College of Tel Aviv-Yaffo},
+city={Tel Aviv-Yaffo},postcode={6818211},country={Israel}}
+
+\begin{abstract}
+Message passing supports parallel optimization, but its local beliefs must
+still be turned into globally feasible decisions. We study this conversion
+through sparse graph 3-coloring, using planted instances motivated by Alon
+and Kahale's all-density question, and then test whether the lessons
+transfer. Our pipeline, DRR-BP, combines damped, reinforced belief
+propagation with restarts and a short greedy repair. In the hardest density
+window, belief propagation's raw output is almost right but rarely legal,
+and a few repair sweeps turn these near-solutions into solutions (from 1\%
+to 99\% of graphs colored). With one fixed budget, DRR-BP colors almost
+every held-out planted graph across all densities and sizes (99\%), while
+tabu search and hybrid evolutionary methods fail at scale; antivoter
+remains competitive. The same stages transfer to published message-passing
+solvers for two other NP-hard problems. In prize-collecting Steiner tree,
+the gain lies in reaching the best known tree rather than in mean cost
+(49\% against 35\% of runs), and same-time restarts of the published
+solver recover most of it. In tight-capacity vehicle routing, DRR-BP finds
+feasible plans for more than three times as many instances as the
+published solver.
+\end{abstract}
+
+\begin{keyword}
+graph coloring \sep belief propagation
+\sep hybrid evolutionary algorithm \sep planted random graphs%
+\rev{\sep vehicle routing \sep Steiner tree}
+\end{keyword}
+
+\end{frontmatter}
+
+\input{sec_intro.tex}
+\input{sec_related.tex}
+\input{sec_method.tex}
+\input{sec_setup.tex}
+\input{sec_results.tex}
+\input{sec_transfer.tex}
+\input{sec_discussion.tex}
+
+\section*{Data and code availability}
+The coloring graphs are generated from the seeds given in \ref{app:repro}.
+The project repository
+(\url{https://github.com/Laboratory-of-Computational-Insight/drrbp-3coloring-cor})
+contains the code, instance generators, per-instance results and
+table-generation scripts for all three problems. The Steiner benchmark
+archives \citep{ljubicpcstbenchmarks,dimacs2014pcst} and the published
+MSGSTEINER \citep{msgsteiner13} and AMP-R \citep{jeongjangchoi2025} solvers
+are third-party and are obtained separately under their distribution
+terms; \ref{app:steiner-repro} and \ref{app:routing} give the implementation
+details.
+
+\section*{CRediT authorship contribution statement}
+\textbf{Elad Shoham:} Conceptualization, Methodology, Software, Validation,
+Formal analysis, Investigation, Data curation, Visualization, Writing --
+original draft. \textbf{Havana Rika:} Methodology, Formal analysis,
+Writing -- review and editing, Supervision. \textbf{Dan Vilenchik:} Conceptualization,
+Methodology, Software, Investigation, Writing -- review and editing,
+Supervision.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests
+or personal relationships that could have appeared to influence the work
+reported in this paper.
+
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in
+the public, commercial, or not-for-profit sectors.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the
+manuscript preparation process}
+During the preparation of this work the authors used Claude (Anthropic) to
+improve the wording of the text. After using this tool, the
+authors reviewed and edited the content as needed and take full
+responsibility for the content of the published article.
+
+\bibliographystyle{elsarticle-harv}
+\bibliography{references}
+
+\clearpage
+\appendix
+\input{sec_appendix.tex}
+\input{sec_steiner_app.tex}
+\input{sec_routing.tex}
+
+\end{document}

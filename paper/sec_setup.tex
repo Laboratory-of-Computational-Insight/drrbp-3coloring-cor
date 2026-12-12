@@ -1,0 +1,183 @@
+\section{Experimental setup}
+\label{sec:setup}
+
+\subsection{Instances}
+\label{sec:instances}
+
+\paragraph{Planted 3-colorable graphs}
+A graph $G_{N,p,3}$ has $N$ vertices split uniformly at random into three
+classes of sizes differing by at most one; each pair of vertices in
+different classes is an edge independently with probability $p=3c/(2N)$, so
+the expected average degree is $c$.  The partition is never shown to any
+method, and any proper 3-coloring counts as a success.  Graph $i$ of each
+$(N,c)$ cell is generated from its own seed (\ref{app:repro}), so every
+method sees the same graphs.
+
+\paragraph{Graph sets}
+All reported planted graphs use base seed 10, which was not used for any
+design or tuning choice.
+\begin{itemize}
+\item \emph{Matched set} (main comparisons): 12 densities
+$c\in\{2,\allowbreak 3.35,\allowbreak 4,\allowbreak 4.4,\allowbreak 4.5,\allowbreak 4.6,\allowbreak 4.64,\allowbreak 4.69,\allowbreak 4.8,\allowbreak 5,\allowbreak 6,\allowbreak 10\}$, $N\in\{250,\allowbreak 500,\allowbreak 1000,\allowbreak 2000,\allowbreak 4000\}$, 30 graphs per cell; 1,800 graphs.  The six densities
+$4.4\le c\le4.8$ form the \emph{window} block (180 graphs per size), the
+other six the \emph{outside} block.
+\item \emph{Large graphs}: the same 12 densities at $N=8000$ and $16000$, 30
+graphs per cell.
+\item \emph{Full sweep}: 60 densities in $[0.5,30]$, with a step of $0.02$ in
+$[4.3,4.9]$, at the five sizes; 9,000 graphs.  The matched set is a subset.
+\end{itemize}
+
+\paragraph{Other families}
+To check that the conclusions are not specific to the planted model, we use
+three further families at $N\in\{1000,2000,4000\}$, 30 graphs per
+parameter value:
+\begin{itemize}
+\item \emph{Flat 3-colorable graphs} in the spirit of \citet{culbersonluo1996}:
+three classes whose sizes differ by at most one, $\mathrm{round}(cN/2)$ edges split as evenly as possible over the
+three pairs of classes, and within each pair every vertex has the same
+number of edges to the other class up to one. For each pair, nearly
+equal-degree endpoint lists are randomly matched; endpoint swaps remove
+duplicate edges while preserving these degrees
+(\texttt{experiments/other\_graphs.py}). This is a pairwise degree-balanced
+variant inspired by the flat-graph construction, rather than a claim
+to reproduce the original generator exactly. These graphs are
+3-colorable by construction and suppress degree fluctuations;
+$c\in\{3.5,\allowbreak 4,\allowbreak 4.2,\allowbreak 4.4,\allowbreak 4.6,\allowbreak 4.8,\allowbreak 5,\allowbreak 5.5\}$.
+\item \emph{Random $d$-regular graphs}, $d\in\{4,5\}$, not planted;
+3-colorable with high probability \citep{shiwormald2007,diaz2009}.
+\item \emph{Erd\H{o}s--R\'enyi graphs} $G(N,c/N)$, not planted,
+$c\in\{3,\allowbreak 4,\allowbreak 4.2,\allowbreak 4.4,\allowbreak 4.6\}$; below the predicted colorability threshold
+$c\simeq4.69$ \citep{zdeborova2007} they are colorable with high
+probability, but a given graph may not be.
+\end{itemize}
+The standard DIMACS benchmarks \citep{johnsontrick1996} contain no large
+sparse 3-colorable graphs of this kind, so we do not use them here.
+
+\subsection{Choosing the budget}
+\label{sec:protocol}
+The budget \eqref{eq:budget} was chosen on development graphs with
+independent seeds (base seed 8, 26 densities in $[0.5,30]$, the five sizes,
+3,900 graphs; a pilot on base seed 9 with 8,850 graphs).  We recorded for
+each base-seed-8 graph 45 restarts covering every candidate rate up to
+3,000 iterations, together with the repair sweeps each decode needs, so
+that any budget could be scored without rerunning BP.  A budget had to miss
+at most 1\% of the graphs outside $[4.3,4.9]$ at every size, color at least
+95\% at each density outside that window, and miss at most 3\% inside it;
+among the budgets that passed, we took the smallest $KT$, then the smallest
+$P$, then the fewest rates (\ref{app:repro}).  The held-out graphs were
+generated after this choice.
+The candidate rates were $0$, $3\cdot10^{-5}$, $10^{-4}$,
+$3\cdot10^{-4}$, $10^{-3}$, $3\cdot10^{-3}$, $10^{-2}$,
+$3\cdot10^{-2}$ and $10^{-1}$, with five starts per rate. Recorded caps
+were $T\in\{150,300,600,1000,2000,3000\}$; the search considered
+$P\in\{0,1,2,3,5,10,20\}$ and $K=1,\ldots,10$, using subsets of at
+most four rates and cyclic rotations of their recorded order. Thus the
+non-monotone schedule in \eqref{eq:budget} is an empirically selected
+portfolio, not an increasing-rate schedule within an attempt. It assigns
+three starts each to $10^{-4}$ and $3\cdot10^{-4}$ and two each to
+$10^{-2}$ and $3\cdot10^{-5}$.
+
+\subsection{Baselines}
+\label{sec:baseline-defs}
+All baselines run on the same graphs.  TabuCol and HEA are our own
+implementations, compiled with Numba; the code is released with the paper.
+\begin{description}
+\item[TabuCol] \citep{hertzdewerra1987}, $k=3$, from a uniformly random
+coloring.  Each iteration makes the best non-tabu recoloring of a
+conflicting vertex (ties broken uniformly), with aspiration if a move
+reaches fewer conflicts than the best so far.  After a vertex leaves color
+$a$, $(v,a)$ is tabu for $U+\lfloor0.6\,n_c\rfloor$, $U\sim\mathrm{Unif}\{0,\ldots,9\}$,
+iterations, $n_c$ the number of conflicting vertices
+\citep{galinierhao1999}.  One run per graph with a 60\,s limit; we record
+the time to success, so shorter limits are scored on the same run.
+\item[Parallel TabuCol] 16 independent TabuCol runs per graph, each with a
+10\,s limit, one per hardware thread; the graph counts as colored if any
+run colors it (160 CPU-seconds per graph).  Run 1 is the first 10\,s of the
+single run above.  Window densities, $N\ge1000$.
+\item[HEA] \citep{galinierhao1999}: a population of 10 colorings, each
+improved by TabuCol; then repeatedly two random parents are combined by the
+greedy partition crossover, the child is improved by $L=10N$ TabuCol
+iterations, and it replaces the worse parent.  One run per graph, 60\,s
+limit.  We also tune $L$ and the population size on development graphs
+(base seed 9; $N=2000$, $c\in\{4.5,4.64,4.8\}$, 10 graphs each) over
+$L/N\in\{1,3,10,30,100\}$ with population 10 and population $\in\{5,20\}$
+with $L=10N$, and rerun the best setting ($L=100N$, population 10) on the
+held-out graphs.  Success grew with $L$ up to the edge of this grid, so in
+the idle-equivalent reruns (\ref{app:timing}) we extended it to
+$L/N\in\{100,300,1000\}$; $L=1000N$ was best (11 of 30 development graphs,
+against 9 for $L=100N$ and $L=300N$).  With $L=1000N$ a child gets about one
+second of TabuCol at $N=2000$, so HEA approaches TabuCol with occasional
+crossover.
+\item[HEAD] \citep{moalic2018}: two parents are crossed both ways by the
+greedy partition crossover, each child is improved by $I$ TabuCol
+iterations and replaces a parent; two elites keep the best coloring of the
+current and of the previous cycle of 10 generations, and at the end of a
+cycle the older elite replaces a parent.  The original stops when the two
+parents become the same partition; we then redraw both at random, so that
+every run uses its whole time limit. Redrawn parents enter crossover
+without a preliminary tabu improvement; the two elites are retained.
+We tuned $I/N\in\{1,3,10,30,100,300,
+1000\}$ on the development graphs used for HEA and took $I=100N$ (14 of 30
+graphs; 12 for $300N$, 14 for $1000N$ with a longer median time).  One run
+per graph, 90\,s with 8 concurrent runs (about 60\,s on an idle core,
+\ref{app:timing}), at $N\le8000$.
+\item[Antivoter] \citep{petfordwelsh1989}: from a random coloring, repeatedly
+recolor a random conflicting vertex with color $j$ with probability
+proportional to $4^{-s_j}$, $s_j$ its number of neighbors of color $j$.  One
+run of up to $50000N$ steps per graph, also read at $5000N$ steps, in
+Python.  For wall-clock times we reimplemented the same dynamics with Numba
+and ran it once more per graph with up to $500000N$ steps on window graphs
+and $c=5$, $1000\le N\le16000$, four runs at a time (0.92 of the
+single-run speed, \ref{app:timing}); the step count at success lets any
+smaller cap be scored on the same run.
+\item[Kissat] \citep{kissat2020}, version 4.0.4, one thread, 300\,s per
+graph, on the direct encoding: one at-least-one-color clause per vertex,
+one exclusion clause per edge and color, and a unit clause fixing a
+maximum-degree vertex to color 1. At-most-one clauses are unnecessary:
+choosing any allowed color of each multiply labeled vertex yields a
+proper coloring. No second vertex is fixed.
+\item[BP-guided decimation] Ten attempts, following
+\citet{riccitersenghi2009}, each with
+3,000 iterations of damped plain BP, then rounds that fix the
+$\min\{|F|,\max\{1,\mathrm{round}(0.02N)\}\}$ most biased free vertices
+($F$ is the free set) with 20 BP
+iterations between rounds, then at most 50 repair sweeps
+(Algorithm~\ref{alg:decimation}).
+For the tested sizes this is 3,980 BP updates per attempt and up to
+50 repair sweeps, rather than a budget-matched ablation of DRR-BP.
+\end{description}
+
+\subsection{Measurement}
+\paragraph{Outcome}
+A method colors a graph if it returns a coloring with no monochromatic edge,
+checked independently of the method.  We report the share of graphs colored
+per size and density block, and for timed methods the median time to a
+coloring.
+
+\paragraph{Pairing}
+In the component study (Section~\ref{sec:ladder}) every variant uses the
+same graphs and the same random initial messages as DRR-BP; the
+variants differ only in the component switched off.  Repair with $P=0$ and
+$P=5$ is scored on the same BP runs.
+
+\paragraph{Hardware and timing}
+BP runs on one NVIDIA RTX 3090 (PyTorch 2.3.1); repair and all CPU
+baselines run on an Intel Core i9-11900F (8 cores, 16 hardware threads),
+with Numba 0.60.  DRR-BP's time per graph is wall-clock time from
+the start of building the graph's data structures to the end of repair, so
+it includes graph generation; the baselines' times are per run on one
+hardware thread and exclude it.  To compare like with like we reran DRR-BP
+ on the window graphs at $1000\le N\le16000$ recording the
+generation time separately, and report its \emph{solver time} (BP and
+repair) as well. This excludes instance generation, sparse-index
+construction and host-to-device transfer, all included in the recorded
+build time. The TabuCol cutoffs labeled ``total time'' use DRR-BP's
+generation-inclusive time; antivoter cutoffs labeled ``GPU solver time''
+use its GPU solver time. These are hardware-specific operating points,
+not equal-work comparisons. We also ran DRR-BP on the CPU alone (PyTorch on
+1 and 8 threads, no GPU) on 30 window graphs per size.  Up to 12 baseline runs and other jobs shared the
+machine, and the GPU was shared with unrelated jobs during some runs, so
+absolute times are conservative for every method.  \ref{app:timing}
+measures the slowdown (TabuCol runs at 0.92 of its single-run speed with 4
+concurrent runs and 0.42 with 12; DRR-BP at about 0.5--0.7 of its
+idle-GPU speed) and reruns the baselines at an idle-equivalent budget.

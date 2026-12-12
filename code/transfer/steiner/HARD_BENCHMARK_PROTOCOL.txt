@@ -1,0 +1,112 @@
+K/H transfer screen -- 28 November 2026
+======================================
+
+Original instances only: all K files from the previously downloaded K/P
+archive, and all 14 H files in the DIMACS archive supplied by Biazzo:
+https://dimacs11.zib.de/instances/PCSPG-H.zip
+H2 (different seeds) is deliberately not substituted for H.
+Each original input has a SHA256 in the machine-readable manifest.
+
+This is exploratory follow-up, not an untouched confirmatory test: some K
+instances have been used in the earlier pilot. H is new. No parameters will
+be selected using H outcomes in this screen. Two seeds (101,202) per input.
+Only two solver processes concurrently, one native thread each.
+
+Problem and budget
+------------------
+Unrooted PCST: edge cost plus prizes omitted. Unlike the first screen,
+each attempt includes native root selection in its budget. D=30 is a SEARCH
+parameter, not a constraint of the benchmark problem. A connected acyclic
+tree deeper than D remains feasible for the actual benchmark objective.
+The output verifier checks original costs/prizes, connectivity and cycles.
+Each configuration gets 2 seconds on K and 5 seconds on H, including root
+selection, subprocess startup, parsing and optional cleanup. End-of-budget
+termination retains only completely emitted incumbent frames. Wall-clock
+overrun due to process termination/verification is recorded. This short
+screen is not a reproduction of the authors' much longer published runs.
+
+Configurations, fixed before the run
+------------------------------------
+native_single: one native trajectory, rate 0.001, native early stopping;
+  may leave its budget unused. This is a practical single-run reference,
+  NOT the equal-search control.
+native_restarts: fill the budget with native trajectories at rate 0.001.
+native_slow_restarts: same at 0.00001, the slow H rate in the paper.
+mixed: cycle 0.00001,0.0001,0.001,0.003; per-attempt slice <= budget/4.
+damped_mixed: mixed with normalized-cavity damping coefficient 0.5.
+native_repair: native_restarts with completion.
+mixed_repair: mixed with completion.
+full: damped_mixed with completion.
+
+Rates restart from the beginning of the fixed list for each configuration.
+This rate order is part of the tested algorithm; a short budget can prevent
+completion of the entire portfolio. Count completed/partial attempts and
+which rates were actually tried. Initialization seed = replicate+attempt.
+Configuration order is randomized reproducibly within each instance/seed.
+
+Native reinforcement and best-incumbent selection remain in every arm.
+The original source and executable are untouched. A separately built variant
+adds only (a) incumbent output frames and (b) optional damping. Damping off
+is checked against the untouched executable. Exact source differences and
+build flags are saved under build/transfer/.
+
+Damping adaptation
+-------------------
+This is max-sum, not probability BP. Average normalized A,B,D,E cavity states
+with their previous values, then renormalize. Impossible-state sentinels are
+not averaged into finite values. Native auxiliary reinforcement fields F,G
+are left unchanged. This is an explicit experimental adaptation, not a claim
+of algebraic identity with damping in our coloring implementation.
+
+Completion adaptation
+----------------------
+At most five induced-MST / optimal-connected-subtree pruning passes on the
+best decoded tree of each attempt. The root may change: benchmark PCST is
+unrooted. Each completed pass is objective-nonincreasing and independently
+verified. Only improvements completed by the deadline count. These are
+ESTABLISHED Steiner operations, not new algorithmic primitives. The authors'
+paper proves that such operations cannot improve a particular unreinforced,
+unbounded-depth fixed-point solution; that theorem does not cover every
+finite-budget reinforced output tested here. No coloring recoloring rule or
+AK propagation is applied to Steiner graphs.
+
+Feasible fallback: best singleton vertex, common to every configuration,
+with fallback-only cases explicitly marked. This avoids treating absence of
+a completed native trajectory as an unexplained missing observation.
+
+Endpoints
+----------
+Paired final objective, wall-clock time, raw-versus-completed objective,
+completed attempts, timeouts, crashes, and singleton-only cases. Report K
+and H separately, and improvements versus native_restarts AND the slow-rate
+native control. Keep all instances, including losses. Published optimum/
+lower-bound gaps require matching reference values and objective conventions;
+until those are independently checked, do not invent optimal-hit rates or
+claim new state-of-the-art solutions. No manuscript performance claim yet.
+
+Run:
+  python3 build_transfer.py
+  python3 hard_benchmarks.py --check
+  python3 hard_benchmarks.py --workers 2
+  python3 summarize_hard.py
+
+Larger-budget extension (authorized after inspecting the first screen)
+--------------------------------------------------------------------
+Keep all 37 original instances, both seeds and all eight configurations.
+Two additional tiers, run in order with two CPU workers:
+  medium: K=5 seconds, H=20 seconds per configuration/seed;
+  large: K=20 seconds, H=60 seconds per configuration/seed.
+Use separate output files budget-medium.jsonl and budget-large.jsonl;
+never replace the initial results. The same extra budget is available to
+the native controls and modified pipelines. Rates/damping/cleanup stay
+unchanged. Comparisons of rate portfolios across budgets are comparisons
+of budget-dependent algorithms (attempt slices scale with budget), not
+prefixes of one trajectory. Report actual curves, including regressions;
+do not enforce monotonicity by selecting the best observation across tiers.
+These are exploratory budget-response measurements, not a new held-out test.
+Primary checks: disappearance of singleton-only cases, final objective
+against the equal-time native controls, and incremental cleanup benefit.
+Estimated upper allocated wall time at two workers is about 3.8 hours,
+before overhead and allowing native_single to stop earlier.
+
+Run: python3 -u budget_sweep.py

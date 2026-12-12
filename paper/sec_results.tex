@@ -1,0 +1,542 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Overview}
+\label{sec:overview}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_overview.pdf}
+\caption{Window comparisons ($4.4\le c\le4.8$). (a) Percentage colored,
+180 graphs per size; the antivoter time cutoff uses GPU DRR-BP time.
+(b) Solver times: CPU DRR-BP uses 30 graphs per size, $N=1000$--$16000$;
+other curves use 180. Search medians condition on success; hollow tabu
+markers indicate fewer than half solved (the all-graph median exceeds
+60\,s). Antivoter's 90\% completion time shows the spread.
+Tables~\ref{tab:baselines}--\ref{tab:scaling} give budgets and counts.}
+\label{fig:overview}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l ccc c@{}}
+\toprule
+ & \multicolumn{3}{c}{window graphs colored (\%)} & time per graph \\
+\cmidrule(lr){2-4}
+method (budget per graph) & $N{=}1000$ & $4000$ & $16000$ & $N{=}4000$ (s) \\
+\midrule
+\textbf{DRR-BP}, GPU                 & \textbf{98.9} & \textbf{98.9} & \textbf{93.3} & 0.35, capped \\
+\textbf{DRR-BP}, CPU, 1 thread$^{*}$ & 100 (30/30) & 100 (30/30) & 93.3 (28/30) & 16.8, capped \\
+\addlinespace
+TabuCol, 60\,s                             & 80.6 & 1.7  & 0.0  & 29.9 \\
+parallel TabuCol, $16\times10$\,s          & 94.4 & 0.0  & --   & -- \\
+HEA (tuned), 60\,s                         & 75.0 & 4.4  & 0.0$^{\dagger}$ & -- \\
+HEAD, 60\,s                                & 91.7 & 10.6 & --$^{\ddagger}$ & 38.2 \\
+Kissat, 300\,s                             & 67.8 & 6.7  & --   & -- \\
+\addlinespace
+antivoter, at GPU DRR-BP time & 92.8 & 11.7 & 0.0  & 0.35 \\
+antivoter, at 1-thread DRR-BP time & 100 & 97.2 & 87.8 & 16.8 \\
+antivoter, up to $500000N$ steps           & 100  & 100  & 96.1 & 1.1$^{\S}$ \\
+\bottomrule
+\end{tabular}}
+\caption{Headline comparison on the window graphs.  Time: solver time for
+DRR-BP (graph generation excluded), median time to a coloring over
+the colored graphs for the others. At $N=4000$, the TabuCol and HEAD
+medians cover only 3/180 and 19/180 successes, respectively.
+$^{*}$CPU timing subsample: 30 window graphs per size, rather than 180.
+$^{\dagger}$HEA with $L=10N$. $^{\ddagger}$0\% at $N=8000$; not run at
+$16000$.  $^{\S}$90\% of the graphs are colored within 5.7\,s, the
+slowest in 67\,s.  -- : not run or not measured.  Full results in
+Tables~\ref{tab:baselines}--\ref{tab:scaling}.}
+\label{tab:headline}
+\end{table}
+
+Figure~\ref{fig:overview} and Table~\ref{tab:headline} summarize the main
+result before the details.  On small graphs local search is as good as or
+better than DRR-BP.  From $N=1000$ on, every tabu-based method,
+including the memetic algorithms HEA and HEAD and 16 parallel TabuCol runs,
+colors fewer window graphs as $N$ grows, and at $N=4000$ the best of them
+colors 10.6\% with 60\,s per graph.  DRR-BP colors 98.9\% at
+$N=4000$ in 0.35\,s of GPU time, and all 30 sampled graphs on one CPU
+thread in 16.8\,s, still under the local searches' budget.  At $N=16000$ it
+colors 93.3\%; TabuCol and HEA color none at that size, while HEAD was
+tested through $N=8000$. Antivoter attains comparable or higher success
+under its larger step cap. Its median CPU time is lower than CPU DRR-BP's,
+while its solution times vary widely across graphs
+(Figure~\ref{fig:overview}b). At the GPU DRR-BP cutoff it colors
+11.7\% at $N=4000$, and at the single-thread CPU DRR-BP cutoff, 97.2\%.
+The rest of this section examines component interactions
+(Section~\ref{sec:ladder}) and gives the full
+comparisons.
+
+\subsection{Which components are needed}
+\label{sec:ladder}
+
+Table~\ref{tab:ladder} switches the components off one at a time on the
+matched set.  Every variant keeps everything else of DRR-BP (ten
+restarts with the same random starts, $T=1000$, the same stopping rule and
+decode); the repair columns score the same runs with $P=0$ (the decode must
+already be proper) and with DRR-BP's $P=5$.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l ccccc c@{}}
+\toprule
+ & \multicolumn{5}{c}{\% of graphs colored: before repair / after repair} & pre-repair conflicts \\
+\cmidrule(lr){2-6}
+variant & $N{=}250$ & $500$ & $1000$ & $2000$ & $4000$ & across $N$ (\% of edges) \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{window, $4.4\le c\le4.8$ (180 graphs per size)}} \\
+plain BP (no damping, no reinforcement) & 0 / 0       & 0 / 0       & 0 / 0       & 0 / 0       & 0 / 0       & 87--91 \\
+reinforcement only (no damping)       & 0 / 0       & 0 / 0       & 0 / 0       & 0 / 0       & 0 / 0       & 92--93 \\
+damping only (no reinforcement)       & 38.9 / 60.6 & 32.8 / 66.1 & 15.0 / 64.4 & 4.4 / 52.8  & 0.0 / 44.4  & 0.16--1.21 \\
+\textbf{DRR-BP (ours, all three)} & 80.6 / \textbf{97.8} & 58.3 / \textbf{97.2} & 33.3 / \textbf{98.9} & 8.3 / \textbf{97.8} & 1.1 / \textbf{98.9} & 0.04--0.06 \\
+\addlinespace
+\multicolumn{7}{@{}l}{\emph{outside the window (180 graphs per size)}} \\
+plain BP                               & 0.6 / 3.9   & 0.0 / 0.6   & 0.6 / 0.6   & 0.0 / 0.0   & 0.0 / 0.0   & 91--96 \\
+reinforcement only                     & 0.6 / 2.8   & 0.0 / 0.0   & 0.6 / 0.6   & 0.0 / 0.0   & 0.0 / 0.0   & 86--89 \\
+damping only                           & 36.7 / 67.2 & 24.4 / 63.3 & 17.8 / 57.2 & 12.2 / 50.0 & 8.3 / 47.2  & 3.9--4.3 \\
+\textbf{DRR-BP (ours, all three)}       & 67.2 / \textbf{100} & 53.9 / \textbf{99.4} & 38.3 / \textbf{98.9} & 24.4 / \textbf{100} & 17.2 / \textbf{99.4} & 0.60--0.69 \\
+\bottomrule
+\end{tabular}}
+\caption{Component study on the matched set.  Each cell is $x$ / $y$: $x$ is the percentage of graphs colored
+by some restart directly from BP's decode, with no repair ($P=0$); $y$ is
+the percentage colored after at most five greedy repair sweeps ($P=5$), as
+in DRR-BP.  Every variant keeps the repair step in the $y$ numbers; the
+rows differ in damping ($\gamma=0.5$ or 0) and reinforcement (DRR-BP's
+rates or none).  Last column: monochromatic edges of the best restart's
+decode, as a percentage of all edges (range of the per-size means).  All
+variants use the same graphs and random starts.}
+\label{tab:ladder}
+\end{table}
+
+\paragraph{Plain BP does not color}
+Without damping and reinforcement, BP colors no graph in the window at any
+size, and its decode leaves 87--91\% of the edges monochromatic, more than
+the one third expected of a uniformly random coloring: its argmax decode is
+systematically worse than random.  (No variant in Table~\ref{tab:ladder},
+including DRR-BP, meets the $10^{-7}$ tolerance on window graphs;
+all run the full 1,000 iterations, so the variants differ in where the
+messages go, not in how long they run.)
+
+\paragraph{Damping and reinforcement interact under synchronous updates}
+Adding reinforcement to undamped BP changes nothing: no window graph is
+colored and the conflict fraction stays above 90\%.  Reinforcement amplifies
+current preferences. Damping alone, by contrast, yields much cleaner
+decodes: with repair it colors 44--66\% of the window graphs,
+and its decode conflicts fall to 0.16--1.21\% of the edges.  But its success
+decreases with size, from 60.6\% at $N=250$ to 44.4\% at $N=4000$.
+Damping and reinforcement together color 97.2--98.9\% at every size.  The
+combination therefore sustains a higher success rate than either reduced
+variant under this synchronous schedule. Message trajectories would be
+needed to distinguish synchronized oscillation from polarization or
+argmax tie effects in the undamped runs.
+
+\paragraph{Low conflict fractions and global feasibility separate with size}
+Without repair DRR-BP colors 80.6\% of the window graphs at $N=250$
+but only 1.1\% at $N=4000$.  The decodes are nevertheless almost proper: the
+best restart leaves $0.04$--$0.06\%$ of the edges in conflict at every size.
+At fixed average degree, a roughly constant conflict fraction corresponds
+to more residual edges as $N$ grows. In these measurements, that pattern
+accompanies a sharp decline in raw feasibility. After bounded repair,
+success remains at 97.2--98.9\% through $N=4000$. The operational lesson
+is to evaluate both residual conflict counts and the feasibility of the
+complete constructor--repair pipeline.
+
+\begin{table}[htbp]
+\centering
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}c ccccc c@{}}
+\toprule
+ & \multicolumn{5}{c}{\% of graphs colored: before repair / after repair} & pre-repair conflicts \\
+\cmidrule(lr){2-6}
+damping $\gamma$ & $N{=}250$ & $500$ & $1000$ & $2000$ & $4000$ & across $N$ (\% of edges) \\
+\midrule
+0     & 0 / 0       & 0 / 0       & 0 / 0       & 0 / 0       & 0 / 0       & 92--93 \\
+0.25  & 3.3 / 3.9   & 0.6 / 0.6   & 0.0 / 0.0   & 0.0 / 0.0   & 0.0 / 0.0   & 12--19 \\
+\textbf{0.5 (DRR-BP)} & 80.6 / \textbf{97.8} & 58.3 / \textbf{97.2} & 33.3 / \textbf{98.9} & 8.3 / \textbf{97.8} & 1.1 / \textbf{98.9} & 0.04--0.06 \\
+0.75  & 92.8 / 95.6 & 92.2 / 98.3 & 82.2 / 97.8 & 65.6 / 97.2 & 35.6 / 94.4 & 0.01--0.02 \\
+0.9   & 88.3 / 90.6 & 86.1 / 91.7 & 72.8 / 90.0 & 48.3 / 84.4 & 15.0 / 79.4 & 0.02--0.04 \\
+\bottomrule
+\end{tabular}}
+\caption{Damping strength, with DRR-BP's reinforcement rates, on the
+window graphs of the matched set.  Cells as in Table~\ref{tab:ladder}.}
+\label{tab:damping}
+\end{table}
+
+\paragraph{How much damping}
+Table~\ref{tab:damping} varies the damping weight with reinforcement on.
+Too little damping ($\gamma\le0.25$) fails.  Stronger damping
+($\gamma=0.75$) gives the cleanest decodes---a third as many conflicts as
+$\gamma=0.5$, and 35.6\% of the window graphs at $N=4000$ colored without
+repair---but colors fewer graphs once repair is applied, and its success
+with repair falls to 94.4\% at $N=4000$.  At $\gamma=0.9$ BP
+moves too slowly to polarize within 1,000 iterations.  DRR-BP's
+$\gamma=0.5$, chosen before this study, is the only setting whose success
+with repair does not decrease over the tested sizes.  Outside the window
+all settings with $\gamma\ge0.5$ color 98.9--100\% with repair
+(\ref{app:tables}).
+The stored per-attempt counts sharpen the $N=4000$ contrast. On the ten
+graphs missed with $\gamma=0.75$, the minimum raw conflict count across
+starts is only 1--8 edges; the best repaired attempt still has 1--5
+conflicts. The two graphs missed with $\gamma=0.5$ have minimum raw counts
+12 and 13, and best repaired counts 1 and 2. Thus the heavier-damping
+failures include very low-conflict decodes, rather than uniformly poor
+assignments across every start. The counts establish the quality--repair
+ranking reversal; distinguishing its dynamical or structural causes
+requires message traces or saved colorings.
+
+\subsection{Comparison with local search, SAT and decimation}
+\label{sec:baselines}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l ccccc@{}}
+\toprule
+method (budget per graph) & $N{=}250$ & $500$ & $1000$ & $2000$ & $4000$ \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{window, $4.4\le c\le4.8$ (180 graphs per size)}} \\
+DRR-BP (ours), GPU, ${\approx}0.3$\,s solver time   & 97.8 & 97.2 & 98.9 & 97.8 & 98.9 \\
+DRR-BP, CPU only, 1 thread$^{*}$ & -- & -- & 100 (30/30) & 100 (30/30) & 100 (30/30)  \\
+TabuCol, DRR-BP's total time                          & \textbf{100}  & 78.3 & 17.2 & 0.6  & 0.0 \\
+TabuCol, $10\times$ DRR-BP's total time               & \textbf{100}  & 96.1 & 43.9 & 8.9  & 0.0 \\
+TabuCol, 60\,s                                     & \textbf{100}  & \textbf{99.4} & 80.6 & 22.8 & 1.7 \\
+parallel TabuCol, $16\times10$\,s                  & --   & --   & 94.4 & 21.1 & 0.0 \\
+HEA, 60\,s                                         & --   & --   & 53.3 & 15.0 & 2.8 \\
+HEA, $L=100N$, 60\,s                               & --   & --   & 75.0 & 28.9 & 4.4 \\
+\multicolumn{6}{@{}l}{\emph{idle-equivalent 60\,s (90\,s with 8 concurrent runs, \ref{app:timing})}} \\
+TabuCol                                            & --   & --   & --   & --   & 2.8 \\
+HEA, $L=1000N$                                     & --   & --   & --   & 40.6 & 1.1 \\
+HEAD, $100N$ iterations per child                  & --   & --   & 91.7 & 40.0 & 10.6 \\
+\addlinespace
+antivoter, GPU DRR-BP solver time                 & --   & --   & 92.8 & 55.0 & 11.7 \\
+antivoter, $10\times$ GPU DRR-BP solver time      & --   & --   & 100  & 96.1 & 80.0 \\
+antivoter, 1-thread DRR-BP solver time & -- & -- & 100 & 99.4 & 97.2 \\
+antivoter, $5000N$ steps                           & 98.9 & 96.7 & 87.8 & 77.8 & 51.1 \\
+antivoter, $50000N$ steps                          & \textbf{100}  & \textbf{100}  & \textbf{100}  & \textbf{98.9} & 96.1 \\
+antivoter, $500000N$ steps                         & --   & --   & \textbf{100}  & \textbf{99.4} & \textbf{100} \\
+Kissat, 300\,s                                     & \textbf{100}  & \textbf{100}  & 67.8 & 25.0 & 6.7 \\
+BP-guided decimation                               & 95.6 & 95.6 & 96.7 & 96.7 & 94.4 \\
+\addlinespace
+\multicolumn{6}{@{}l}{\emph{outside the window (180 graphs per size)}} \\
+DRR-BP (ours)                                & 100  & 99.4 & 98.9 & 100  & 99.4 \\
+TabuCol, 60\,s                                     & 100  & 100  & 96.1 & 87.8 & 82.8 \\
+HEA, 60\,s                                         & --   & --   & 96.1 & 86.7 & 85.0 \\
+antivoter, $50000N$ steps                          & 100  & 100  & 100  & 100  & 100 \\
+Kissat, 300\,s                                     & 100  & 100  & 93.3 & 82.2 & 77.2 \\
+BP-guided decimation                               & 98.3 & 98.3 & 96.1 & 97.8 & 96.1 \\
+\bottomrule
+\end{tabular}}
+\caption{Percentage of matched-set graphs colored by each method on the same
+graphs.  ``DRR-BP's time'' scores each TabuCol run at DRR-BP's
+own wall-clock time on that graph, including graph generation; ``solver
+time'' excludes generation.  Antivoter rows with a time budget or
+$500000N$ steps come from the compiled implementation, the others from the
+Python one (Section~\ref{sec:baseline-defs}); at $50000N$ the two agree to within
+0.6 points.  $^{*}$30 window graphs per size (5 per density).  Bold: best
+in the column within the window block, excluding the CPU timing subsample.
+Dashes denote configurations not run. Original TabuCol runs at $N\le2000$
+used four concurrent workers (about 55\,s idle-equivalent), so no separate
+idle-equivalent row is reported there. The longer-search HEA row also
+changes $L$, making it a sensitivity check rather than a pure timing control.}
+\label{tab:baselines}
+\end{table}
+
+Table~\ref{tab:baselines} compares the methods on the same graphs.
+
+\paragraph{Small graphs: local search wins}
+At $N=250$ TabuCol colors every graph, in a median of 3\,ms in the window,
+two orders of magnitude faster than DRR-BP, whose time is
+dominated by its fixed 1,000 iterations.  At $N=500$ TabuCol with 60\,s
+colors 99.4\% in the window against DRR-BP's 97.2\%.  Kissat and the long
+antivoter run also color every graph up to $N=500$.
+
+\paragraph{Large window graphs favor DRR-BP over the tested tabu methods}
+TabuCol's success in the window falls quickly with $N$: with 60\,s per graph
+it colors 80.6\% at $N=1000$, 22.8\% at $N=2000$ and 1.7\% at $N=4000$; at
+DRR-BP's own time per graph, 17.2\%, 0.6\% and none.  Its median time
+to a coloring, over the graphs it colors, grows from 3.4\,s at $N=1000$ to
+29.9\,s at $N=4000$, while DRR-BP's stays between 0.5\,s and 0.9\,s,
+of which about 0.3\,s is the solver (Table~\ref{tab:time}).  The collapse is not a matter of a single unlucky
+trajectory: 16 independent 10\,s runs per graph color 94.4\% of the window
+graphs at $N=1000$ but 21.1\% at $N=2000$ and none at $N=4000$.  HEA with
+$L=10N$ finds colorings faster than TabuCol on the graphs it solves (median
+0.7\,s against 3.4\,s at $N=1000$) but colors fewer of them within 60\,s.
+Longer local search per child helps: tuned on development graphs, $L=100N$
+colors 75.0\%, 28.9\% and 4.4\% at $N=1000$, 2000 and 4000.  With an
+idle-equivalent budget the best setting, $L=1000N$, colors 40.6\% at
+$N=2000$ and 1.1\% at $N=4000$, and TabuCol 2.8\% at $N=4000$ and none at
+$N=8000$.  HEAD \citep{moalic2018}, a recent memetic algorithm that evolves two
+individuals with two elites, is the best of the
+tabu-based methods but follows the same trend: with an idle-equivalent
+60\,s it colors 91.7\%, 40.0\% and 10.6\% at $N=1000$, 2000 and 4000 and
+none at $N=8000$.  Kissat degrades in the same way.  In each case the hard
+graphs concentrate at $4.5\le c\le5$: at $N=4000$, TabuCol colors 3 of 30
+graphs at $c=4.4$ and none from $c=4.5$ to $c=5$ (\ref{app:tables}).
+
+\paragraph{Antivoter and decimation}
+The antivoter dynamics is the strongest baseline, and the only one that
+keeps pace with DRR-BP in success.  With a fixed cap of $50000N$
+steps it misses 3.9\% of the window graphs at $N=4000$ (DRR-BP: 1.1\%);
+with $5000N$ steps it misses 48.9\%, and its misses grow with $N$ at both
+caps.  Given ten times as many steps, $500000N$, it colors every window
+graph at $N=4000$.  The antivoter is a run-until-success random walk, and
+its running time varies widely from graph to graph: at $N=4000$ the median
+time to a coloring is 1.1\,s, 90\% of the graphs are colored within 5.7\,s,
+and the slowest successful run takes 67\,s. DRR-BP's update budget is
+fixed in advance, with median GPU solver time 0.35\,s at $N=4000$
+(Table~\ref{tab:time}). At that GPU-time cutoff, CPU antivoter colors
+11.7\%; given ten times that time, 80.0\%. At CPU DRR-BP's single-thread
+solver-time cutoff of 16.8\,s, antivoter colors 175/180 graphs (97.2\%).
+The corresponding cutoffs at $N=1000$ and $2000$ give 180/180 and 179/180.
+These separate operating points make the hardware dependence explicit.  BP-guided decimation, the
+alternative way of turning BP marginals into a coloring, misses
+3.3--5.6\% of the window graphs and up to 3.9\% outside, more than DRR-BP
+ at every size, with no trend in $N$.
+
+\paragraph{Without a GPU}
+The comparison above sets a GPU against single CPU threads.  To separate
+the algorithm from the hardware we ran DRR-BP, unchanged, on the CPU
+alone, on 30 window graphs per size (Table~\ref{tab:time}).  With one thread
+it takes 4.2\,s per graph at $N=1000$ and 16.8\,s at $N=4000$, and with
+eight threads 1.9\,s and 6.6\,s; it colors all 30 graphs at both sizes.
+On one thread it is thus slower than the antivoter's median but still
+within a 60\,s budget up to $N=4000$, where TabuCol, HEA and HEAD color at
+most 10.6\% of the window graphs with 60\,s each.  The advantage over the
+tabu-based methods therefore does not depend on the GPU; the GPU makes DRR-BP
+ one to two orders of magnitude faster than one CPU thread.
+
+\begin{table}[htbp]
+\centering
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l ccccccc@{}}
+\toprule
+method & $N{=}250$ & $500$ & $1000$ & $2000$ & $4000$ & $8000$ & $16000$ \\
+\midrule
+DRR-BP (ours), GPU, total             & 0.53   & 0.54  & 0.53 & 0.64 & 0.94 & 3.71 & 10.3 \\
+DRR-BP (ours), GPU, solver only       & --     & --    & 0.28 & 0.30 & 0.35 & 0.57 & 1.04 \\
+DRR-BP (ours), CPU, 1 thread$^{*}$    & --     & --    & 4.2  & 8.4  & 16.8 & 39.6 & 85.1 \\
+DRR-BP (ours), CPU, 8 threads$^{*}$   & --     & --    & 1.9  & 3.3  & 6.6  & 16.3 & 36.6 \\
+\addlinespace
+antivoter ($500000N$ steps)          & --     & --    & 0.05 & 0.26 & 1.11 & 4.72 & 13.9 \\
+\quad time by which 90\% are colored & --     & --    & 0.24 & 1.36 & 5.68 & 24.6 & 144 \\
+TabuCol (60\,s run)                  & 0.003  & 0.091 & 3.41 & 9.88 & 29.9 & --   & --   \\
+HEA (60\,s run)                      & --     & --    & 0.74 & 4.63 & 21.8 & --   & --   \\
+HEAD (idle-equivalent 60\,s)         & --     & --    & 1.05 & 11.9 & 38.2 & --   & --   \\
+\bottomrule
+\end{tabular}}
+\caption{Median wall-clock seconds to a coloring on the window graphs that
+the method colors (the local-search medians are over fewer graphs at large
+$N$; -- where it colors none or was not run).  DRR-BP's time is
+fixed by its budget and nearly the same on every graph; ``total'' includes
+our $O(N^2)$ graph generator, ``solver only'' (a separate GPU run on the
+same graphs) excludes it, as do all baseline times.  $^{*}$No GPU; 30
+window graphs per size for $N=1000,2000,4000,8000,16000$, respectively;
+the CPU runs color 30, 30, 30, 29 and 28. At $N=4000$, TabuCol, HEA
+and HEAD medians cover only 3, 5 and 19 successes out of 180; their
+all-graph median time to success exceeds the 60\,s cutoff.}
+\label{tab:time}
+\end{table}
+
+\paragraph{Outside the window}
+Outside the window DRR-BP colors 98.9--100\% at every size and
+the long antivoter run 100\%.  TabuCol, HEA and Kissat lose graphs at
+$c=5$ just above the window: at $N=4000$ TabuCol colors 0 of 30 at $c=5$
+and HEA 3 of 30, while DRR-BP colors 30.  For
+these tabu-based methods, the hard region extends beyond the window.
+
+\subsection{Scaling to 16,000 vertices}
+\label{sec:scaling}
+
+\begin{table}[htbp]
+\centering
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l ccccccc@{}}
+\toprule
+ & $N{=}250$ & $500$ & $1000$ & $2000$ & $4000$ & $8000$ & $16000$ \\
+\midrule
+colored, window (\%)        & 97.8 & 97.2 & 98.9 & 97.8 & 98.9 & 93.9 & 93.3 \\
+colored, outside (\%)       & 100  & 99.4 & 98.9 & 100  & 99.4 & 99.4 & 97.8 \\
+solver time per graph (s)   & --   & --   & 0.28 & 0.30 & 0.35 & 0.57 & 1.04 \\
+$K{=}20$, $T{=}2000$, window (\%) & & & & & & 96.7 & 97.8 \\
+TabuCol 60\,s, window (\%)  & 100  & 99.4 & 80.6 & 22.8 & 1.7  & 0.0 & 0.0 \\
+HEA 60\,s, window (\%)      & --   & --   & 53.3 & 15.0 & 2.8  & 0.0 & 0.0 \\
+HEAD, window (\%)           & --   & --   & 91.7 & 40.0 & 10.6 & 0.0 & --  \\
+antivoter $50000N$, window (\%)  & 100 & 100 & 100 & 98.9 & 96.1 & 90.0 & 81.1 \\
+antivoter $500000N$, window (\%) & --  & --  & 100 & 99.4 & 100  & 98.3 & 96.1 \\
+\bottomrule
+\end{tabular}}
+\caption{DRR-BP with the fixed budget \eqref{eq:budget} as $N$ grows,
+on the matched densities (180 graphs per block and size).  Solver time:
+median GPU time for the ten restarts and repair on window graphs, excluding
+graph generation.  Baselines as in Table~\ref{tab:baselines}; HEAD with an
+idle-equivalent 60\,s.}
+\label{tab:scaling}
+\end{table}
+
+With the budget fixed at the values chosen for $N\le4000$, DRR-BP
+colors 93--94\% of the window graphs at $N=8000$ and $16000$
+(Table~\ref{tab:scaling}), a drop of about five points from $N=4000$; outside
+the window it still colors 97.8--99.4\%.  TabuCol and HEA, each with 60\,s
+per graph, color none of the 210 graphs at $4.4\le c\le5$ at either size,
+and HEAD none of the 180 window graphs at $N=8000$.  The antivoter with a fixed cap of $50000N$
+steps colors 90.0\% and 81.1\%; with $500000N$ steps 98.3\% and 96.1\%, but
+then 90\% of the graphs are colored only after 24.6\,s at $N=8000$ and
+144\,s at $N=16000$, and the slowest takes 502\,s (Table~\ref{tab:time}).
+DRR-BP's solver time grows from 0.28\,s at $N=1000$ to 1.04\,s at
+$N=16000$: below a few thousand vertices the GPU is not saturated and the
+time is set by the 1,000 sequential iterations.  Its total time per graph,
+3.7\,s at $N=8000$ and 10.3\,s at $N=16000$, is dominated by our generator,
+which builds a dense adjacency matrix in $O(N^2)$ time; the solver itself is
+linear in $N$.  A larger fixed budget recovers most of the drop: with
+$K=20$ restarts and $T=2000$ iterations DRR-BP colors 96.7\% of the
+window graphs at $N=8000$ and 97.8\% at $N=16000$.  Most of the gain comes
+from the longer cap ($K=10$, $T=2000$: 96.1\% and 96.7\%), making
+additional iterations more effective than additional starts in this test.
+These results motivate budget adjustment beyond $N=4000$; the main
+comparison retains the original budget.
+
+\subsection{Sensitivity to the budget}
+\label{sec:budget}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}c cccc c cccc@{}}
+\toprule
+ & \multicolumn{4}{c}{$N=1000$} & & \multicolumn{4}{c}{$N=4000$} \\
+\cmidrule(lr){2-5}\cmidrule(lr){7-10}
+$K$ & $T{=}250$ & $500$ & $1000$ & $2000$ & & $T{=}250$ & $500$ & $1000$ & $2000$ \\
+\midrule
+1  & 66.7 & 81.7 & 86.7 & 87.2 & & 47.2 & 63.3 & 78.3 & 82.8 \\
+5  & 86.7 & 93.9 & 97.8 & 98.3 & & 77.8 & 92.2 & 98.9 & 98.9 \\
+10 & 93.9 & 96.7 & \textbf{98.9} & 98.9 & & 88.3 & 97.8 & \textbf{99.4} & 98.9 \\
+20 & 96.1 & 98.3 & 98.9 & 98.9 & & 92.8 & 98.3 & 99.4 & 99.4 \\
+\bottomrule
+\end{tabular}
+\caption{Window graphs colored (\%, $P=5$) with the first $K$ of 20 restarts
+and iteration cap $T$, scored on one 20-restart run per graph that records
+the decode at each cap.  Bold: DRR-BP's budget.}
+\label{tab:budget}
+\end{table}
+
+Table~\ref{tab:budget} varies the number of restarts and the iteration cap
+around the chosen budget.  The chosen $K=10$, $T=1000$ sits at the knee:
+doubling either gains nothing at $N=1000$ and $N=4000$, while halving $T$
+costs 1.6--2.2 points and halving $K$ 0.5--1.1 points; a single restart
+colors 78--87\%.
+The same holds at $N=2000$ and outside the window (\ref{app:tables}).
+These runs draw the restarts as one batch of 20, so their random starts
+differ from DRR-BP's own runs, and the $K=10$, $T=1000$ cell is an independent replication
+(98.9\% and 99.4\%, against 98.9\% and 98.9\% in Table~\ref{tab:ladder}).
+
+\subsection{Other instance families}
+\label{sec:families}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}ll ccc@{}}
+\toprule
+family & parameter & $N{=}1000$ & $2000$ & $4000$ \\
+\midrule
+flat 3-colorable & $c=4.4$ & 30 / 30 / 30 & 30 / 30 / 30 & 30 / 19 / 30 \\
+                 & $c=4.6$ & 29 / 30 / 30 & 30 / 30 / 30 & 30 / 23 / 30 \\
+                 & $c=4.8$ & 30 / 30 / 30 & 30 / 30 / 30 & 30 / 26 / 30 \\
+                 & $c=5.0$ & 26 / 30 / 26 & 30 / 28 / 5  & 30 / 0 / 0 \\
+                 & $c=5.5$ & 0 / 0 / 0    & 0 / 0 / 0    & 0 / 0 / 0 \\
+random regular   & $d=4$   & 30 / 30 / 30 & 30 / 30 / 30 & 30 / 30 / 30 \\
+                 & $d=5$   & 30 / 30 / 30 & 30 / 30 / 29 & 30 / 0 / 2 \\
+$G(N,c/N)$       & $c=4.2$ & 29 / 30 / 30 & 30 / 30 / 30 & 30 / 27 / 30 \\
+                 & $c=4.4$ & 29 / 30 / 28 & 30 / 24 / 17 & 30 / 0 / 1 \\
+                 & $c=4.6$ & 11 / 13 / 6  & 9 / 1 / 2    & 4 / 0 / 0 \\
+\bottomrule
+\end{tabular}}
+\caption{Graphs colored out of 30: DRR-BP / TabuCol 60\,s / HEA 60\,s
+(12 concurrent baseline runs, approximately 25\,s idle-equivalent;
+\ref{app:timing}).
+Flat graphs are 3-colorable by construction; random regular graphs with
+$d\le5$ are 3-colorable with high probability; $G(N,c/N)$ graphs are not
+planted, and at $c=4.6$ some may be uncolorable.  Families and parameters
+not shown are colored by all three methods on every graph.}
+\label{tab:families}
+\end{table}
+
+The ranking of Section~\ref{sec:baselines} holds on the other families
+(Table~\ref{tab:families}).  At $N=1000$ all three methods color nearly
+every graph, with TabuCol marginally ahead.  At $N=4000$ the hard cases of
+each family separate them: on 5-regular graphs, $G(N,4.4/N)$ and flat graphs
+at $c=5$ DRR-BP colors all 30 graphs, while TabuCol and HEA color at
+most 2.  On the non-planted $G(N,4.6/N)$ graphs, close to the predicted
+colorability threshold, DRR-BP colors more graphs than either local
+search at $N\ge2000$; no method colors a graph that DRR-BP misses at
+$N=4000$, but some of these graphs may have no 3-coloring.
+
+The flat graphs at $c=5.5$ are colored by no method at any size, although
+every one is 3-colorable by construction (the generator checks the planted
+coloring).  To see whether this is a hard region or an artifact we ran DRR-BP
+ and TabuCol on flat graphs at $c\in\{5.2,5.5,6,7,8,10\}$, 30 graphs
+each, at $N=250$ and $N=1000$.  At $N=1000$ neither method colors any graph
+for $5.2\le c\le8$ (DRR-BP colors one at $c=8$), so flat graphs have a
+jointly difficult band for these two implementations above the planted window, at higher density than for
+planted $G(N,p)$ graphs.  Above it the methods part: at $c=10$, TabuCol
+colors all 30 graphs at $N=1000$ and DRR-BP none; at $N=250$ TabuCol
+colors every graph from $c=7$ and DRR-BP 5, 23 and 29 of 30 at $c=7$,
+8 and 10.  Dense flat graphs, in which all color classes have the same size
+and degrees are nearly equal, are a setting in which TabuCol clearly
+outperforms DRR-BP. The stored family-level logs contain success and
+iteration counts, but not the per-attempt conflict counts or message
+traces needed to distinguish possible dynamical explanations.
+
+\subsection{The full density sweep}
+\label{sec:sweep}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\input{tab_main.tex}
+\caption{Full sweep: held-out graphs colored by DRR-BP, pooled over
+the labeled densities (60 densities in $[0.5,30]$, 30 graphs per density
+and size; 9,000 graphs).  Bold: below 95\%.  Per-density counts are in
+\ref{app:tables}.}
+\label{tab:sweep}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{\input{tab_misses.tex}}
+\caption{Full sweep: graphs not colored (\%, with 95\% Wilson intervals).
+Last column: two-sided Cochran--Armitage test for a trend in $\log N$;
+negative $z$ means fewer misses at larger $N$.}
+\label{tab:misses}
+\end{table}
+
+The budget was evaluated on a sweep over 60 densities, which also tests how
+one budget covers the sparse, the hard and the dense regime
+(Tables~\ref{tab:sweep}--\ref{tab:misses}).  DRR-BP colors 8,903 of
+the 9,000 graphs. Below $c=4.3$ it misses 3 of 1,800; above $c=4.9$, 16 of
+2,400, and in the window 78 of 4,800, with the window miss rate falling
+from 2.4\% at $N=250$ to 0.8\% at $N=4000$ ($z=-2.9$, $p=0.0037$).  Above the
+window, the miss rate shows a weak increase with $N$ ($z=+2.0$, $p=0.045$
+in both pooled bands, uncorrected), from 0 to at most 1.5\%. These
+above-window trends do not survive a Bonferroni correction across the
+four tested bands; the dense-band counts are non-monotone in $N$.
+
+\FloatBarrier

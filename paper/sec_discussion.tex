@@ -1,0 +1,130 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{What makes BP work}
+The component study identifies a useful division of labor under
+synchronous updates and the selected budget. Damping substantially reduces
+decode conflicts; reinforcement improves the resulting assignments; and
+bounded greedy repair raises verified feasibility to 97--99\% through
+$N=4000$. Evaluating only the raw conflict fraction would obscure this
+effect: almost proper assignments become less often globally feasible as
+size grows in the tested range. The damping sweep adds a second design
+lesson. The setting with cleaner raw decodes, $\gamma=0.75$, has lower
+post-repair success than $\gamma=0.5$ at $N=4000$, including failures with
+only 1--8 raw conflicts in the best start. Constructor and repair should
+therefore be tuned against their joint feasibility objective, rather than
+using raw assignment quality as a surrogate.
+
+\paragraph{\rev{Beyond coloring}}
+\begin{revblock}
+In tight-capacity routing, success is all-or-nothing as in coloring, and
+the recipe carries over: removing damping costs the most, reinforcement
+raises the share of decoded plans that are feasible before repair, and
+replacing AMP-R's decoding gives most of the gain over the published
+solver; load 0.99 remains out of reach. In Steiner tree, the gain appears
+only in the all-or-nothing event of reaching the best known tree, which a
+mean-cost comparison hides. Given the same time, restarts of the published
+solver with the same completion recover most of it, and damping matters
+mainly as a speedup of slow reinforced runs.
+\end{revblock}
+
+\paragraph{When to use which method}
+For small sparse graphs, TabuCol is a strong choice: it colors every
+planted graph tested at $N=250$ in milliseconds. From about 1000 vertices
+on, DRR-BP colors more of the tested window graphs than TabuCol, HEA,
+HEAD and parallel TabuCol under their reported budgets. CPU timing checks
+support this comparison through $N=4000$. Related advantages appear in
+the tested random regular and non-planted random graphs and on degree-flat
+graphs up to $c=5$; on dense degree-flat graphs TabuCol is preferable.
+Antivoter provides a different tradeoff. Under a $500000N$ step cap it
+colors more window graphs than fixed-budget DRR-BP at every tested size
+from $N=1000$ to $16000$, and its median single-thread CPU time is lower
+than CPU DRR-BP's. Its solution times have a wide spread, reaching minutes
+on some large graphs. DRR-BP offers batched execution and capped update
+and repair work, with a median GPU solver time of about one second at
+$N=16000$. Both implementations have finite caps; the choice concerns
+success, available hardware and the spread of completion times rather
+than a universal ranking of message passing and local search.
+
+\paragraph{Limitations}
+\begin{itemize}
+\item The main comparison uses a GPU for DRR-BP and CPU threads for the
+baselines; we also report CPU-only DRR-BP on 30 graphs per size. Concurrent
+baseline runs slowed each other (to 0.42 of single-run throughput with
+12 runs). The idle-equivalent checks in \ref{app:timing} leave TabuCol
+and HEA at 2.8\% and 1.1\% success at $N=4000$, while HEAD achieves
+10.6\%; all three solve none at $N=8000$ under the reported budgets.
+\item Our TabuCol, HEA and HEAD implementations follow the original papers
+rather than using the authors' code; \stn{the Steiner transfer uses the released
+MSGSTEINER implementation.} DRR-BP was developed across five sizes,
+whereas memetic tuning used 30 graphs at $N=2000$. Longer per-child
+tabu searches leave fewer crossover generations under a fixed time cap
+at larger sizes. The comparisons characterize these implementations
+and tuning budgets. MACOL \citep{lu2010memetic} and partial-coloring
+tabu schemes such as PARTIALCOL were not tested.
+\item The budget chosen for $N\le4000$ colors 93--94\% of window graphs
+at $N=8000$ and $16000$, increasing to 96.7--97.8\% with $K=20$,
+$T=2000$. These tests identify a benefit from increasing the budget,
+without determining its asymptotic growth rate.
+\item Antivoter achieves 96.1--100\% success across $N=1000$--$16000$
+under its larger step cap, with widely varying solution times. Its
+faster median CPU performance is relevant when GPU execution is unavailable.
+\item Dense degree-flat graphs favor TabuCol; in the intermediate band
+$5.2\le c\le8$ at $N=1000$, both methods solve at most one of 30 graphs
+at each tested density. Diagnosing this behavior requires richer traces
+than the stored success and iteration summaries.
+\item The coloring families are random; structured coloring instances and
+$k>3$ colors remain to be evaluated. Thirty coloring graphs per cell limit cell-level precision;
+pooled blocks provide more precise estimates, with Wilson intervals
+reported where available.
+\item \rev{The transfers compare DRR-BP only with the published
+solvers MSGSTEINER and AMP-R and their variants, not with
+exact solvers or specialized heuristics. In Steiner tree, the targets are
+the best trees found in our runs, not proven optima; the families where
+DRR-BP helps were identified after exploratory runs, and a confirmation
+fixed in advance confirmed the gain over the published solver but not over
+equal-time restarts. The
+routing instances come from the AMP-R generator, with at most 80 customers
+and four depots; an exact model is used only to certify that each is
+feasible, and at load 0.99 DRR-BP rarely finds a plan.}
+\end{itemize}
+
+\paragraph{A remark on theory}
+The planted model is the setting of the question of
+\citet{alonkahale1994}: is there a polynomial-time algorithm that 3-colors
+$G_{N,p,3}$ with high probability at every fixed average degree? The
+experiments provide a concrete BP-based candidate for further analysis.
+A natural proof target allows iteration and restart caps to depend on
+$N$: show that, for all but a vanishing fraction of input graphs, a fresh
+start succeeds with inverse-polynomial probability, then amplify by
+restarts. The rigorous BP analysis on sufficiently regular planted graphs
+at sufficiently large degree \citep{cojaoghlan2009} establishes a basin
+bound of this kind in its setting.
+
+\section{Conclusion}
+\label{sec:conclusion}
+Fixed-budget message passing is a competitive constructive heuristic for
+the tested large sparse coloring instances. Under synchronous updates,
+damping, reinforcement and bounded repair together color 97--99\% of
+planted window graphs from 250 to 4000 vertices. The paired studies show
+why raw feasibility and repaired feasibility should be evaluated
+separately, and why damping should be selected for the complete pipeline.
+At 16,000 vertices the original budget colors 93.3\%, rising to 97.8\%
+when iteration and restart caps are doubled. Tabu-based methods solve
+fewer large window instances under their reported limits, while TabuCol
+remains preferable for small graphs and dense degree-flat instances.
+Antivoter offers high success and faster median CPU solution times;
+DRR-BP offers batched execution and tightly capped solver work.
+These component interactions and regime boundaries provide practical
+guidance for designing and selecting message-passing heuristics. \rev{On
+Steiner tree, on the families where the published solver most often
+misses the best known tree, DRR-BP reaches it more often (49\% against
+35\% on fresh seeds and held-out inputs), while the published solver
+given the same time with fast restarts reaches 43\%.} \stn{The
+Steiner transfer adds a complementary example: damping can shorten an
+existing slow reinforced run at preserved objective quality, while the
+\rev{MSGSTEINER's} reinforcement rate and \rev{DRR-BP's} cost remain important for
+choosing the complete solver.} \rev{The same recipe, with routing's own
+violation measure, carries over to the AMP-R routing solver at tight
+capacity: it solves 487 of 720 certified-feasible instances, against 136
+for the published code, while load 0.99 remains out of reach.}

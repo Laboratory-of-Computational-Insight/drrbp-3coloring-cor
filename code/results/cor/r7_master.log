@@ -1,0 +1,53 @@
+16:10 START head tune 300
+n=2000 c=4.5 done (91s)
+n=2000 c=4.64 done (114s)
+n=2000 c=4.8 done (120s)
+16:16 START head tune 1000
+n=2000 c=4.5 done (112s)
+n=2000 c=4.64 done (119s)
+n=2000 c=4.8 done (102s)
+results/cor/headtune_I1.jsonl 1 1000000000.0
+results/cor/headtune_I10.jsonl 8 1000000000.0
+results/cor/headtune_I100.jsonl 14 1000000000.0
+results/cor/headtune_I1000.jsonl 14 1000000000.0
+results/cor/headtune_I3.jsonl 5 1000000000.0
+results/cor/headtune_I30.jsonl 8 1000000000.0
+results/cor/headtune_I300.jsonl 12 1000000000.0
+100
+16:21 best HEAD iters=100n
+16:21 START gpu-timed n1000
+n=1000 c=4.4 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (9s)
+n=1000 c=4.5 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (9s)
+n=1000 c=4.6 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (9s)
+n=1000 c=4.64 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (9s)
+n=1000 c=4.69 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (9s)
+n=1000 c=4.8 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (9s)
+16:22 START gpu-timed n2000
+n=2000 c=4.4 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (11s)
+n=2000 c=4.5 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (11s)
+n=2000 c=4.6 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (11s)
+n=2000 c=4.64 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (11s)
+n=2000 c=4.69 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (11s)
+n=2000 c=4.8 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (11s)
+16:23 START gpu-timed n4000
+n=4000 c=4.4 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (17s)
+n=4000 c=4.5 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (17s)
+n=4000 c=4.6 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (17s)
+n=4000 c=4.64 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (17s)
+n=4000 c=4.69 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (17s)
+n=4000 c=4.8 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (17s)
+16:25 START gpu-timed n8000
+n=8000 c=4.4 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (43s)
+n=8000 c=4.5 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (43s)
+n=8000 c=4.6 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (44s)
+n=8000 c=4.64 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (44s)
+n=8000 c=4.69 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (44s)
+n=8000 c=4.8 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (44s)
+16:30 START gpu-timed n16000
+n=16000 c=4.4 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (138s)
+n=16000 c=4.5 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (139s)
+n=16000 c=4.6 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (139s)
+n=16000 c=4.64 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (139s)
+n=16000 c=4.69 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (139s)
+n=16000 c=4.8 damping=0.5 rho=[0.0001, 0.0003, 0.01, 3e-05] done (140s)
+16:43 R7_DONE

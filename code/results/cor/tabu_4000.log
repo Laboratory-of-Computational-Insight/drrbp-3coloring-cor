@@ -1,0 +1,13 @@
+n=4000 c=2.0 done (11s)
+n=4000 c=3.35 done (10s)
+n=4000 c=4.0 done (18s)
+n=4000 c=4.4 done (458s)
+n=4000 c=4.5 done (514s)
+n=4000 c=4.6 done (496s)
+n=4000 c=4.64 done (490s)
+n=4000 c=4.69 done (490s)
+n=4000 c=4.8 done (492s)
+n=4000 c=5.0 done (490s)
+n=4000 c=6.0 done (77s)
+n=4000 c=10.0 done (10s)
+19:16 TABU_4000_DONE

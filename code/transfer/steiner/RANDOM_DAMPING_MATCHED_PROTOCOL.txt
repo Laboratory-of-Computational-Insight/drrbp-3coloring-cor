@@ -1,0 +1,19 @@
+Matched RANDOM damping comparison, authorized 2026-11-29.
+All 68 original RANDOM benchmark instances; existing seeds 101 and 202.
+Two arms: fast rho=1e-3 with damping=0 or 0.5. Slow is not rerun.
+272 fresh solver calls, 136 instance-seed pairs. No cached previous results.
+Within each pair both arms run sequentially on the same CPU node,
+in a deterministically shuffled order. Up to 40 concurrent pairs per node.
+Original stopping criteria, 100000-iteration cap, depth 30, native input
+noise 1e-6 and graph perturbation seed 123; no tree repair/completion.
+Same validated instrumented solver binary as previous suite; hash checked.
+Original objective independently verified against unperturbed graph data.
+Preserve stdout, stderr, stopping diagnostics, trees, source hashes and times.
+Report each prize stratum (1.2,1.5,2,3) for the fast reinforcement rate:
+objective B/T/W, paired median time ratio, and cap/stopping frequencies.
+Higher-prize stratum {2,3} is an existing exploratory subgroup, not a newly
+independent confirmation. These seeds repeat prior seeds; no new-seed claim.
+Never select only speedup winners or omit objective regressions.
+New remote directory: /truenas/home/vilenchi/pcst-random-damping-20261129.
+Existing benchmark suite and binaries linked read-only in practice; no
+changes to original source, paper, results, or existing running jobs.

@@ -1,0 +1,20 @@
+% Exploratory rows: steiner_hits.py --targets final_targets.json (summary_steiner_hits_full_v3.txt).
+\begin{tabular}{@{}l r rr rr rr@{}}
+\toprule
+ & & \multicolumn{4}{c}{Reached the best known tree (\% of pairs)}
+ & \multicolumn{2}{c}{DRR-BP vs equal time} \\
+\cmidrule(lr){3-6}\cmidrule(l){7-8}
+Family & Pairs & \rev{MSGSTEINER slow} & + completion & DRR-BP & Equal time & DRR-BP only / control only & $p$ \\
+\midrule
+C & 80 & 94 & 95 & 96 & 97 & 1/2 & 1.00 \\
+D & 80 & 76 & 91 & 94 & 95 & 2/3 & 1.00 \\
+E & 80 & 65 & 79 & 84 & 89 & 5/9 & 0.42 \\
+K & 46 & 80 & 85 & 89 & 85 & 3/1 & 0.63 \\
+P & 22 & 91 & 91 & 73 & 91 & 2/6 & 0.29 \\
+RANDOM & 136 & 85 & 87 & 86 & 89 & 3/7 & 0.34 \\
+H & 28 & 21 & 29 & 43 & 29 & 7/3 & 0.34 \\
+i640 & 200 & 36 & 38 & 57 & 43 & 54/27 & 0.004 \\
+H and i640 & 228 & 35 & 37 & 55 & 42 & 61/30 & 0.002 \\
+All & 672 & 65 & 70 & 77 & 74 & 77/58 & 0.12 \\
+\bottomrule
+\end{tabular}

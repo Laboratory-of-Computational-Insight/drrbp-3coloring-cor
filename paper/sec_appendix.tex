@@ -1,0 +1,259 @@
+\section{Pseudocode}
+\label{app:code}
+
+Algorithms~\ref{alg:pipeline}--\ref{alg:repair} are the complete DRR-BP.
+In the released code, Algorithm~\ref{alg:pipeline} is \texttt{color\_graph}
+in \texttt{fixed\_budget\_bp/system.py}, Algorithm~\ref{alg:bp} is
+\texttt{\_bp\_batch\_step} in
+\texttt{fixed\_budget\_bp/bp.py};
+Algorithm~\ref{alg:repair} is \texttt{repair\_csr} in
+\texttt{fixed\_budget\_bp/repair.py}.
+
+\begin{algorithm}[h]
+\caption{DRR-BP}
+\label{alg:pipeline}
+\begin{algorithmic}[1]
+\Require graph $G=(V,E)$; rates $\rho_1,\dots,\rho_L$; BP cap $T$; sweep cap $P$; restarts $K$; damping $\gamma$
+\State $r_k\gets\rho_{((k-1)\bmod L)+1}$ for $k=1,\ldots,K$
+\State $(\sigma^{(1)},\ldots,\sigma^{(K)})\gets\textsc{ReinforcedBP}(G,(r_1,\ldots,r_K),T,\gamma)$
+\For{$k=1,\dots,K$}
+  \State $\sigma\gets\sigma^{(k)}$
+  \State $\sigma\gets\textsc{Repair}(G,\sigma,P)$ \Comment{Algorithm~\ref{alg:repair}}
+  \If{no edge of $G$ is monochromatic under $\sigma$} \State \Return $\sigma$ \EndIf
+\EndFor
+\State \Return \textsc{fail}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[h]
+\caption{\textsc{ReinforcedBP}: jointly stopped batch}
+\label{alg:bp}
+\begin{algorithmic}[1]
+\Require $G$; rates $(r_1,\ldots,r_K)$; cap $T$; damping $\gamma$; tolerance $\tau=10^{-7}$
+\For{each attempt, directed edge $i\to j$ and color $s$}
+  \State $\psi_{i\to j}(s)\gets\max\{\tfrac13(0.9+0.2U)+0.02Z,10^{-6}\}$, $U\sim\mathrm{Unif}[0,1]$, $Z\sim\mathcal N(0,1)$; normalize over $s$
+\EndFor
+\State The following message and belief operations are separate for each attempt $k$; write $\rho=r_k$ and suppress $k$ on arrays.
+\For{$t=1,\dots,T$}
+  \State $h_i(s)\gets\sum_{m\in\partial i}\log\max\{1-\psi_{m\to i}(s),10^{-12}\}$ for every $i$, $s$
+  \State $\ell_i(s)\gets h_i(s)-\log\sum_{s'}e^{h_i(s')}$
+  \State $\widetilde\psi_{i\to j}(s)\gets\mathrm{softmax}_s\bigl(h_i(s)-\log\max\{1-\psi_{j\to i}(s),10^{-12}\}+\rho\,t\,\ell_i(s)\bigr)$ for every $i\to j$
+  \State $\psi'\gets$ normalized $\gamma\psi+(1-\gamma)\widetilde\psi$
+  \State $\Delta\gets\max_{k,i\to j,s}|\psi'_{i\to j}(s)-\psi_{i\to j}(s)|$ over the batch; \ $\psi\gets\psi'$ in every attempt
+  \If{$\Delta<\tau$} \textbf{break} \EndIf \label{line:stop}
+\EndFor
+\State \Return all $K$ decodes $\sigma_i^{(k)}=\arg\max_s\ell_i^{(k)}(s)$ (smallest color on ties), using $\ell$ from the last iteration's pre-update messages
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[h]
+\caption{\textsc{Repair}: at most $P$ greedy sweeps}
+\label{alg:repair}
+\begin{algorithmic}[1]
+\Require $G$; coloring $\sigma$; sweep cap $P$
+\For{$p=1,\dots,P$}
+  \State $\textit{changed}\gets\textsc{false}$
+  \For{$v=1,\dots,N$} \Comment{fixed order, in place}
+    \State $n_s\gets|\{u\in\partial v:\sigma_u=s\}|$; \ $s^*\gets\arg\min_s n_s$ (smallest label on ties)
+    \If{$n_{s^*}<n_{\sigma_v}$} \State $\sigma_v\gets s^*$; \ $\textit{changed}\gets\textsc{true}$ \EndIf
+  \EndFor
+  \If{not \textit{changed}} \textbf{break} \EndIf
+\EndFor
+\State \Return $\sigma$
+\end{algorithmic}
+\end{algorithm}
+
+\FloatBarrier
+\paragraph{Batched restarts}
+The $K$ restarts of a graph run as one GPU tensor; each has its own random
+start and rate and they exchange no information.  They share only the
+stopping test (line~\ref{line:stop}), which is applied jointly: the batch
+stops when $\Delta<\tau$ holds for every restart, or at $t=T$.  On the
+held-out graphs in the window every batch ran the full $T$ iterations, so the
+joint test made no difference there. Attempts meeting the tolerance early
+are not frozen. CPU timing runs use the same batched tensor operations;
+the device changes, not the stopping semantics. Recording drivers repair
+all decodes in parallel worker processes, while Algorithm~\ref{alg:pipeline}
+shows the first-success return used by \texttt{color\_graph}.
+
+\begin{algorithm}[h]
+\caption{\textsc{BPDecimation} (baseline)}
+\label{alg:decimation}
+\begin{algorithmic}[1]
+\Require $G=(V,E)$, $N=|V|$
+\For{$k=1,\ldots,10$}
+  \State fresh messages $\psi$ as in Algorithm~\ref{alg:bp}; $F\gets V$; $H_i(s)\gets0$ for all $i,s$
+  \State $\psi,b\gets\textsc{DampedBP}(G,\psi,H,3000)$
+  \While{$F\neq\varnothing$}
+    \State $S\gets$ the $\min\{|F|,\max\{1,\mathrm{round}(0.02N)\}\}$ vertices of $F$ with largest $\max_s b_i(s)$
+    \For{$i\in S$} \State $\sigma_i\gets\arg\max_s b_i(s)$; $H_i(\sigma_i)\gets0$; $H_i(s)\gets-10^4$ for $s\ne\sigma_i$ \EndFor
+    \State $F\gets F\setminus S$
+    \If{$F\ne\varnothing$} \State $\psi,b\gets\textsc{DampedBP}(G,\psi,H,20)$ \EndIf
+  \EndWhile
+  \State $\sigma\gets\textsc{Repair}(G,\sigma,50)$
+  \If{$\sigma$ is proper} \State \Return $\sigma$ \EndIf
+\EndFor
+\State \Return \textsc{fail}
+\end{algorithmic}
+\end{algorithm}
+\FloatBarrier
+\noindent\textsc{DampedBP} executes exactly the requested number of updates,
+with $\gamma=1/2$, no reinforcement and no tolerance stopping.
+Its log terms are
+$a_{m\to i}(s)=\log\max\{1-\psi_{m\to i}(s),10^{-12}\}$ and
+$h_i(s)=\sum_m a_{m\to i}(s)+H_i(s)$, its proposal is
+$\widetilde\psi_{i\to j}(s)=\mathrm{softmax}_s(h_i(s)-a_{j\to i}(s))$,
+followed by $\psi\gets(\psi+\widetilde\psi)/2$. After the final update,
+beliefs are recomputed as $b_i(s)=\mathrm{softmax}_s(h_i(s))$.
+Fields bias outgoing proposals; stored messages are not immediately
+clamped when a vertex is fixed. Color ties use the smallest label;
+vertex selection uses PyTorch's \texttt{topk} (whose ordering of exact
+ties is implementation-dependent). The ten attempts are batched.
+
+\FloatBarrier
+\section{Further results}
+\label{app:tables}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}c ccccc@{}}
+\toprule
+damping $\gamma$ & $N{=}250$ & $500$ & $1000$ & $2000$ & $4000$ \\
+\midrule
+0    & 0.6 / 2.8   & 0.0 / 0.0   & 0.6 / 0.6   & 0.0 / 0.0   & 0.0 / 0.0 \\
+0.25 & 16.1 / 41.1 & 6.7 / 36.7  & 7.2 / 41.1  & 1.7 / 35.6  & 0.0 / 33.3 \\
+0.5  & 67.2 / 100  & 53.9 / 99.4 & 38.3 / 98.9 & 24.4 / 100  & 17.2 / 99.4 \\
+0.75 & 96.1 / 99.4 & 90.6 / 99.4 & 91.1 / 100  & 82.8 / 100  & 61.7 / 100 \\
+0.9  & 97.8 / 100  & 93.9 / 99.4 & 90.6 / 99.4 & 81.7 / 100  & 54.4 / 100 \\
+\bottomrule
+\end{tabular}
+\caption{Damping strength with reinforcement, outside the window
+(\% colored before repair / after at most five repair sweeps; $\gamma=0.5$
+is DRR-BP).}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}c cccc c cccc@{}}
+\toprule
+ & \multicolumn{4}{c}{$N=2000$, window} & & \multicolumn{4}{c}{$N=4000$, outside} \\
+\cmidrule(lr){2-5}\cmidrule(lr){7-10}
+$K$ & $T{=}250$ & $500$ & $1000$ & $2000$ & & $T{=}250$ & $500$ & $1000$ & $2000$ \\
+\midrule
+1  & 55.6 & 71.1 & 80.0 & 82.8 & & 48.9 & 51.1 & 63.9 & 89.4 \\
+5  & 83.9 & 93.9 & 97.2 & 97.8 & & 85.6 & 96.1 & 98.9 & 99.4 \\
+10 & 90.0 & 96.7 & 98.3 & 98.3 & & 94.4 & 99.4 & 99.4 & 99.4 \\
+20 & 90.6 & 97.2 & 98.3 & 98.3 & & 96.1 & 100  & 100  & 100 \\
+\bottomrule
+\end{tabular}
+\caption{Budget sensitivity (\% colored, $P=5$), further blocks.}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}ll cccccccccccc@{}}
+\toprule
+ & $N$ & 2 & 3.35 & 4 & 4.4 & 4.5 & 4.6 & 4.64 & 4.69 & 4.8 & 5 & 6 & 10 \\
+\midrule
+TabuCol & 1000 & 30 & 30 & 30 & 30 & 29 & 29 & 20 & 21 & 16 & 23 & 30 & 30 \\
+        & 2000 & 30 & 30 & 30 & 25 & 10 & 1  & 0  & 2  & 3  & 8  & 30 & 30 \\
+        & 4000 & 30 & 30 & 30 & 3  & 0  & 0  & 0  & 0  & 0  & 0  & 29 & 30 \\
+HEA     & 1000 & 30 & 30 & 30 & 29 & 22 & 14 & 8  & 13 & 10 & 23 & 30 & 30 \\
+        & 2000 & 30 & 30 & 30 & 20 & 6  & 0  & 1  & 0  & 0  & 6  & 30 & 30 \\
+        & 4000 & 30 & 30 & 30 & 5  & 0  & 0  & 0  & 0  & 0  & 3  & 30 & 30 \\
+\bottomrule
+\end{tabular}
+\caption{Graphs colored out of 30 within 60\,s, per density (HEA with $L=10N$).  At $N\le500$
+TabuCol colors every graph except one ($N=500$, $c=4.69$).}
+\end{table}
+
+\paragraph{Full sweep, every density}
+Graphs colored by DRR-BP out of 30 (bold: below 95\%).
+\begin{center}\small\input{tab_full.tex}\end{center}
+
+\FloatBarrier
+\section{Timing calibration}
+\label{app:timing}
+The experiments ran on one machine (Intel i9-11900F, 8 cores, 16 hardware
+threads; NVIDIA RTX~3090), with several baseline runs in parallel and, at
+times, unrelated jobs on the GPU.  To measure the effect we ran TabuCol on
+$N=4000$, $c=4.64$ graphs, which it does not color within 20\,s, with
+$w=1,4,8,12,16$ runs at once and no other job of ours on the machine
+(Table~\ref{tab:calib}).
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}l ccccc@{}}
+\toprule
+concurrent runs $w$ & 1 & 4 & 8 & 12 & 16 \\
+\midrule
+TabuCol iterations/s per run ($10^6$) & 1.81 & 1.67 & 1.21 & 0.76 & 0.69 \\
+relative to $w=1$                     & 1    & 0.92 & 0.67 & 0.42 & 0.38 \\
+\bottomrule
+\end{tabular}
+\caption{TabuCol throughput per run against the number of concurrent runs
+(median over runs, mean of two rounds on different graphs).}
+\label{tab:calib}
+\end{table}
+
+TabuCol at $N\le4000$ ran with $w=4$, so its 60\,s correspond to about
+55\,s on an idle core.  HEA, the other families and $N\ge8000$ ran with
+$w=12$, about 25\,s on an idle core; parallel TabuCol uses all 16 threads by
+design.  We therefore reran HEA (after extending its tuning) at $N=2000$ and
+$4000$, and TabuCol at $N=4000$ and $8000$, with $w=8$ and a 90\,s cap,
+equivalent to 60\,s alone.  On the window graphs ($4.4\le c\le4.8$, 180 per
+size) HEA with $L=1000N$ colored 40.6\% at $N=2000$ and 1.1\% at $N=4000$
+(tuned $L=100N$ at $w=12$: 28.9\% and 4.4\%); TabuCol colored 2.8\% at
+$N=4000$ (1.7\% at $w=4$) and none at $N=8000$ (none at $w=12$).  At $c=5$
+HEA colored 21 of 30 graphs at $N=2000$ and none at $N=4000$, TabuCol none
+at either size.  DRR-BP colors 97.8--98.9\% of the same window
+graphs, so the conclusions do not depend on the load.
+
+DRR-BP was slowed by the shared GPU too.  On ten $c=4.64$ graphs at
+$N=1000$, $4000$ and $16000$, re-timed with the GPU otherwise idle, the
+median BP time was 0.28, 0.27 and 0.71\,s against 0.49, 0.58 and 1.08\,s in
+the reported runs, and the total time 0.31, 0.57 and 4.7\,s against 0.53,
+0.93 and 6.7\,s; it colored all 30 graphs in both runs.  DRR-BP's
+reported times are therefore conservative by a factor of about 1.5--2.
+
+\FloatBarrier
+\section{Reproducibility}
+\label{app:repro}
+{\raggedright
+\begin{description}
+\item[Planted graphs] Graph $i$ at $(N,c)$ under base seed $s$ is generated
+from the PyTorch seed $(1000003\,s+7919N+104729\,\mathrm{round}(1000c)+15485863\,i)
+\bmod(2^{31}-1)$ (\texttt{fixed\_budget\_bp/graphs.py}).
+Here $i=0,\ldots,29$ and \texttt{round} uses Python's round-half-to-even
+convention.
+\item[Other families] \texttt{experiments/other\_graphs.py}; graph $i$ of
+family $f$ with parameter $x$ uses the NumPy seed
+$(1000003\,s+2750159\,f+7919N+104729\,\mathrm{round}(1000x)+15485863\,i)\bmod(2^{31}-1)$
+with $f=1,2,3$ for $G(N,c/N)$, regular and flat graphs; regular graphs use
+NetworkX \texttt{random\_regular\_graph} with that seed.
+\item[BP restarts] The random starts of a graph with seed $g$ use the
+PyTorch seed $(31g+2000006)\bmod(2^{31}-1)$; the component study uses the
+same seed for every variant.
+\item[Baselines] TabuCol, HEA and HEAD runs use seed $g+17$ (parallel
+TabuCol run $j$: $g+17+1000j$); antivoter runs use seed $g$.
+BP-guided decimation initializes its PyTorch generator with
+$g\bmod(2^{31}-1)$. Drivers:
+\texttt{experiments/baselines/run\_tabucol.py} (option \texttt{--solver}
+for HEA and HEAD), \texttt{run\_antivoter.py} (option \texttt{--impl} for
+the Python or Numba version), \texttt{run\_tabucol\_portfolio.py},
+\texttt{experiments/run\_other.py}, \texttt{experiments/variant\_ladder.py}
+(component study), \texttt{experiments/record\_restarts.py} (budget study);
+summary tables: \texttt{experiments/cor\_summary.py}; the additional
+failure-count and CPU-cutoff checks are reproduced by
+\texttt{experiments/review\_diagnostics.py}.
+\item[Development grids] Base seed 8 (budget selection): $c=$ 0.5, 1, 1.5, 2,
+2.5, 3, 3.35, 3.5, 3.8, 4, 4.2, 4.4, 4.5, 4.6, 4.64, 4.69, 4.75, 4.8, 5, 5.5,
+6, 8, 10, 15, 20, 30;
+base seed 9 (pilot, and HEA tuning).  Held-out: base seed 10.
+\end{description}
+\par}

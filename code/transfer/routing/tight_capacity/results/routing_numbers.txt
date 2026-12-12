@@ -1,0 +1,35 @@
+published  mean s/attempt  42.28  (n=80:  79.63, n=40:   4.93)  attempts 3
+native100  mean s/attempt   8.24  (n=80:  13.99, n=40:   2.50)  attempts 10
+native25   mean s/attempt   1.48  (n=80:   2.48, n=40:   0.49)  attempts 10
+damp25     mean s/attempt   2.09  (n=80:   3.54, n=40:   0.65)  attempts 10
+reinf25    mean s/attempt   1.54  (n=80:   2.57, n=40:   0.52)  attempts 10
+ours25     mean s/attempt   2.13  (n=80:   3.59, n=40:   0.67)  attempts 10
+n=40 tau=0.9: published 20/60 [23,46] att 26/180; native100 60/60 [94,100] att 598/600; native25 59/60 [91,100] att 582/600; damp25 60/60 [94,100] att 597/600; reinf25 60/60 [94,100] att 592/600; ours25 60/60 [94,100] att 600/600
+n=40 tau=0.93: published 11/60 [11,30] att 18/180; native100 59/60 [91,100] att 484/600; native25 56/60 [84,97] att 405/600; damp25 58/60 [89,99] att 464/600; reinf25 57/60 [86,98] att 405/600; ours25 60/60 [94,100] att 490/600
+n=40 tau=0.95: published 11/60 [11,30] att 13/180; native100 55/60 [82,96] att 273/600; native25 39/60 [52,76] att 195/600; damp25 51/60 [74,92] att 281/600; reinf25 38/60 [51,74] att 195/600; ours25 48/60 [68,88] att 265/600
+n=40 tau=0.97: published 2/60 [1,11] att 2/180; native100 23/60 [27,51] att 59/600; native25 14/60 [14,35] att 37/600; damp25 25/60 [30,54] att 66/600; reinf25 16/60 [17,39] att 40/600; ours25 27/60 [33,58] att 70/600
+n=40 tau=0.98: published 0/60 [0,6] att 0/180; native100 5/60 [4,18] att 7/600; native25 2/60 [1,11] att 3/600; damp25 5/60 [4,18] att 6/600; reinf25 4/60 [3,16] att 6/600; ours25 10/60 [9,28] att 15/600
+n=40 tau=0.99: published 0/60 [0,6] att 0/180; native100 0/60 [0,6] att 0/600; native25 0/60 [0,6] att 0/600; damp25 0/60 [0,6] att 0/600; reinf25 0/60 [0,6] att 0/600; ours25 1/60 [0,9] att 1/600
+n=80 tau=0.9: published 56/60 [84,97] att 119/180; native100 60/60 [94,100] att 600/600; native25 60/60 [94,100] att 600/600; damp25 60/60 [94,100] att 600/600; reinf25 60/60 [94,100] att 600/600; ours25 60/60 [94,100] att 600/600
+n=80 tau=0.93: published 27/60 [33,58] att 34/180; native100 60/60 [94,100] att 600/600; native25 60/60 [94,100] att 600/600; damp25 60/60 [94,100] att 600/600; reinf25 60/60 [94,100] att 600/600; ours25 60/60 [94,100] att 600/600
+n=80 tau=0.95: published 5/60 [4,18] att 7/180; native100 60/60 [94,100] att 597/600; native25 60/60 [94,100] att 590/600; damp25 60/60 [94,100] att 597/600; reinf25 60/60 [94,100] att 590/600; ours25 60/60 [94,100] att 597/600
+n=80 tau=0.97: published 4/60 [3,16] att 4/180; native100 59/60 [91,100] att 280/600; native25 54/60 [80,95] att 222/600; damp25 60/60 [94,100] att 302/600; reinf25 54/60 [80,95] att 254/600; ours25 59/60 [91,100] att 282/600
+n=80 tau=0.98: published 0/60 [0,6] att 0/180; native100 31/60 [39,64] att 54/600; native25 18/60 [20,43] att 32/600; damp25 31/60 [39,64] att 61/600; reinf25 25/60 [30,54] att 47/600; ours25 40/60 [54,77] att 76/600
+n=80 tau=0.99: published 0/60 [0,6] att 0/180; native100 1/60 [0,9] att 1/600; native25 1/60 [0,9] att 1/600; damp25 1/60 [0,9] att 1/600; reinf25 2/60 [1,11] att 2/600; ours25 2/60 [1,11] att 2/600
+DRR-BP vs published: solved only by DRR-BP 351, only by published 0 (sign p=4.4e-106); cost where both feasible (430 inst): median -1.06%, cheaper 266, dearer 150 (sign p=1.4e-08)
+DRR-BP vs native100: solved only by DRR-BP 38, only by native100 24 (sign p=0.098); cost where both feasible (449 inst): median -0.63%, cheaper 256, dearer 172 (sign p=5.7e-05)
+DRR-BP vs damp25: solved only by DRR-BP 38, only by damp25 22 (sign p=0.052); cost where both feasible (449 inst): median -0.60%, cheaper 252, dearer 179 (sign p=0.00051)
+DRR-BP vs native25: solved only by DRR-BP 76, only by native25 12 (sign p=1.6e-12); cost where both feasible (411 inst): median -5.51%, cheaper 352, dearer 51 (sign p=2e-56)
+DRR-BP vs reinf25: solved only by DRR-BP 63, only by reinf25 12 (sign p=1.7e-09); cost where both feasible (424 inst): median -2.89%, cheaper 335, dearer 75 (sign p=2.6e-40)
+n=40 tau=0.9: within the time of ONE published attempt: DRR-BP solves 60/60, published 7/60
+n=40 tau=0.93: within the time of ONE published attempt: DRR-BP solves 58/60, published 7/60
+n=40 tau=0.95: within the time of ONE published attempt: DRR-BP solves 45/60, published 2/60
+n=40 tau=0.97: within the time of ONE published attempt: DRR-BP solves 24/60, published 0/60
+n=40 tau=0.98: within the time of ONE published attempt: DRR-BP solves 8/60, published 0/60
+n=40 tau=0.99: within the time of ONE published attempt: DRR-BP solves 1/60, published 0/60
+n=80 tau=0.9: within the time of ONE published attempt: DRR-BP solves 60/60, published 38/60
+n=80 tau=0.93: within the time of ONE published attempt: DRR-BP solves 60/60, published 10/60
+n=80 tau=0.95: within the time of ONE published attempt: DRR-BP solves 60/60, published 1/60
+n=80 tau=0.97: within the time of ONE published attempt: DRR-BP solves 59/60, published 0/60
+n=80 tau=0.98: within the time of ONE published attempt: DRR-BP solves 40/60, published 0/60
+n=80 tau=0.99: within the time of ONE published attempt: DRR-BP solves 2/60, published 0/60
